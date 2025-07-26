@@ -7,6 +7,7 @@ import LanguageSelector from "@/components/language-selector";
 import VoiceInterface from "@/components/voice-interface";
 import UserProfile from "@/components/user-profile";
 import SchemeCard from "@/components/scheme-card";
+import SchemeFilters from "@/components/scheme-filters";
 import { translations } from "@/lib/translations";
 import { useSpeech } from "@/hooks/use-speech";
 import type { Scheme } from "@shared/schema";
@@ -14,6 +15,7 @@ import type { Scheme } from "@shared/schema";
 export default function Home() {
   const [selectedLanguage, setSelectedLanguage] = useState('en');
   const [highlightedSchemeId, setHighlightedSchemeId] = useState<string | null>(null);
+  const [filteredSchemes, setFilteredSchemes] = useState<Scheme[]>([]);
   const { speak } = useSpeech(selectedLanguage);
   
   const t = translations[selectedLanguage] || translations.en;
@@ -21,6 +23,11 @@ export default function Home() {
   const { data: schemes = [], isLoading } = useQuery<Scheme[]>({
     queryKey: ['/api/schemes'],
   });
+
+  // Update filtered schemes when schemes change
+  useEffect(() => {
+    setFilteredSchemes(schemes);
+  }, [schemes]);
 
   const handleLanguageChange = (language: string) => {
     setSelectedLanguage(language);
@@ -35,7 +42,11 @@ export default function Home() {
         pan: "For PAN card related queries, I've highlighted the PAN card services for you.",
         voter: "For voter ID related services, please check the highlighted voter registration options.",
         aadhaar: "For Aadhaar card services, I've shown the relevant options including enrollment and updates.",
-        ration: "For ration card services, I've highlighted the food security schemes for you."
+        ration: "For ration card services, I've highlighted the food security schemes for you.",
+        health: "For health insurance, I've highlighted the Ayushman Bharat scheme which provides ₹5 lakh health cover.",
+        cooking: "For cooking gas connections, I've highlighted the Ujjwala Yojana for free LPG connections.",
+        business: "For business loans, I've highlighted the Mudra Yojana which provides collateral-free loans up to ₹10 lakh.",
+        banking: "For banking services, I've highlighted the Jan Dhan Yojana for zero balance bank accounts."
       },
       hi: {
         default: "मैं समझ गया हूं कि आप सरकारी योजनाओं की तलाश कर रहे हैं। मैंने आपके लिए सबसे उपयुक्त विकल्प हाइलाइट किए हैं।",
@@ -43,7 +54,11 @@ export default function Home() {
         pan: "पैन कार्ड संबंधी प्रश्नों के लिए, मैंने आपके लिए पैन कार्ड सेवाओं को हाइलाइट किया है।",
         voter: "वोटर आईडी संबंधी सेवाओं के लिए, कृपया हाइलाइट किए गए वोटर पंजीकरण विकल्पों को देखें।",
         aadhaar: "आधार कार्ड सेवाओं के लिए, मैंने नामांकन और अपडेट सहित संबंधित विकल्प दिखाए हैं।",
-        ration: "राशन कार्ड सेवाओं के लिए, मैंने आपके लिए खाद्य सुरक्षा योजनाओं को हाइलाइट किया है।"
+        ration: "राशन कार्ड सेवाओं के लिए, मैंने आपके लिए खाद्य सुरक्षा योजनाओं को हाइलाइट किया है।",
+        health: "स्वास्थ्य बीमा के लिए, मैंने आयुष्मान भारत योजना को हाइलाइट किया है जो ₹5 लाख का स्वास्थ्य कवर प्रदान करती है।",
+        cooking: "खाना पकाने की गैस कनेक्शन के लिए, मैंने मुफ्त एलपीजी कनेक्शन के लिए उज्ज्वला योजना को हाइलाइट किया है।",
+        business: "व्यापार ऋण के लिए, मैंने मुद्रा योजना को हाइलाइट किया है जो ₹10 लाख तक की बिना गारंटी ऋण प्रदान करती है।",
+        banking: "बैंकिंग सेवाओं के लिए, मैंने जीरो बैलेंस बैंक खातों के लिए जन धन योजना को हाइलाइट किया है।"
       },
       ta: {
         default: "அரசின் திட்டங்களைத் தேடுகிறீர்கள் என்று புரிந்துகொள்கிறேன். உங்களுக்கு மிகவும் பொருத்தமான விকल்பங்களை நான் முன்னிலைப்படுத்தியுள்ளேன்.",
@@ -51,7 +66,11 @@ export default function Home() {
         pan: "பான் கார்டு தொடர்பான கேள்விகளுக்கு, உங்களுக்காக பான் கார்டு சேவைகளை முன்னிலைப்படுத்தியுள்ளேன்.",
         voter: "வாக்காளர் அடையாள அட்டை தொடர்பான சேவைகளுக்கு, முன்னிலைப்படுத்தப்பட்ட வாக்காளர் பதிவு விருப்பங்களைப் பாருங்கள்.",
         aadhaar: "ஆதார் கார்டு சேவைகளுக்கு, பதிவு மற்றும் புதுப்பிப்பு உட்பட தொடர்புடைய விருப்பங்களைக் காட்டியுள்ளேன்.",
-        ration: "ரேஷன் கார்டு சேவைகளுக்கு, உங்களுக்காக உணவு பாதுகாப்பு திட்டங்களை முன்னிலைப்படுத்தியுள்ளேன்."
+        ration: "ரேஷன் கார்டு சேவைகளுக்கு, உங்களுக்காக உணவு பாதுகாப்பு திட்டங்களை முன்னிலைப்படுத்தியுள்ளேன்.",
+        health: "சுகாதாரக் காப்பீட்டுக்கு, ₹5 லட்சம் சுகாதார பாதுகாப்பு அளிக்கும் ஆயுஷ்மான் பாரத் திட்டத்தை முன்னிலைப்படுத்தியுள்ளேன்.",
+        cooking: "சமையல் எரிவாயு இணைப்புக்கு, இலவச எல்பிஜி இணைப்புக்கான உஜ்வலா யோஜனாவை முன்னிலைப்படுத்தியுள்ளேன்.",
+        business: "வணிக கடனுக்கு, ₹10 லட்சம் வரை உத்தரவாதமில்லாத கடன் அளிக்கும் முத்ரா யோஜனாவை முன்னிலைப்படுத்தியுள்ளேன்.",
+        banking: "வங்கி சேவைகளுக்கு, பூஜ்ஜிய மீதி வங்கி கணக்குகளுக்கான ஜன் தன் யோஜனாவை முன்னிலைப்படுத்தியுள்ளேன்."
       },
       te: {
         default: "మీరు ప్రభుత్వ పథకాలను వెతుకుతున్నారని అర్థమవుతుంది. మీకు అత్యంత అనుకూలమైన ఎంపికలను నేను హైలైట్ చేశాను.",
@@ -59,7 +78,11 @@ export default function Home() {
         pan: "PAN కార్డ్ సంబంధిత ప్రశ్నలకు, మీ కోసం PAN కార్డ్ సేవలను హైలైట్ చేశాను.",
         voter: "వోటర్ ID సంబంధిత సేవలకు, హైలైట్ చేయబడిన వోటర్ రిజిస్ట్రేషన్ ఎంపికలను చూడండి.",
         aadhaar: "ఆధార్ కార్డ్ సేవలకు, నమోదు మరియు అప్‌డేట్‌లతో సహా సంబంధిత ఎంపికలను చూపించాను.",
-        ration: "రేషన్ కార్డ్ సేవలకు, మీ కోసం ఆహార భద్రత పథకాలను హైలైట్ చేశాను."
+        ration: "రేషన్ కార్డ్ సేవలకు, మీ కోసం ఆహార భద్రత పథకాలను హైలైట్ చేశాను.",
+        health: "ఆరోగ్య బీమా కోసం, ₹5 లక్షల ఆరోగ్య రక్షణ అందించే ఆయుష్మాన్ భారత్ పథకాన్ని హైలైట్ చేశాను.",
+        cooking: "వంట గ్యాస్ కనెక్షన్ కోసం, ఉచిత ఎల్పిజి కనెక్షన్ కోసం ఉజ్వలా యోజనాను హైలైట్ చేశాను.",
+        business: "వ్యాపార రుణం కోసం, ₹10 లక్షల వరకు హామీ లేని రుణం అందించే ముద్రా యోజనాను హైలైట్ చేశాను.",
+        banking: "బ్యాంకింగ్ సేవల కోసం, జీరో బ్యాలెన్స్ బ్యాంక్ ఖాతాల కోసం జన్ ధన్ యోజనాను హైలైట్ చేశాను."
       }
     };
 
@@ -73,6 +96,26 @@ export default function Home() {
         lowerInput.includes('விவசாய') || lowerInput.includes('రైతు') || lowerInput.includes('వ్యవసాయ')) {
       responseKey = 'farmer';
       schemeToHighlight = 'pm-kisan';
+    } else if (lowerInput.includes('health') || lowerInput.includes('hospital') || lowerInput.includes('बीमा') || 
+        lowerInput.includes('स्वास्थ्य') || lowerInput.includes('காப்பீடு') || lowerInput.includes('ஆரோக்கியம்') || 
+        lowerInput.includes('బీమా') || lowerInput.includes('ఆరోగ్యం') || lowerInput.includes('ayushman')) {
+      responseKey = 'health';
+      schemeToHighlight = 'ayushman-bharat';
+    } else if (lowerInput.includes('cooking') || lowerInput.includes('gas') || lowerInput.includes('lpg') || 
+        lowerInput.includes('गैस') || lowerInput.includes('उज्ज्वला') || lowerInput.includes('எரிவாயு') || 
+        lowerInput.includes('గ్యాస్') || lowerInput.includes('ujjwala')) {
+      responseKey = 'cooking';
+      schemeToHighlight = 'ujjwala-yojana';
+    } else if (lowerInput.includes('business') || lowerInput.includes('loan') || lowerInput.includes('mudra') || 
+        lowerInput.includes('व्यापार') || lowerInput.includes('ऋण') || lowerInput.includes('வணிகம்') || 
+        lowerInput.includes('వ్యాపారం') || lowerInput.includes('రుణం')) {
+      responseKey = 'business';
+      schemeToHighlight = 'mudra-yojana';
+    } else if (lowerInput.includes('bank') || lowerInput.includes('account') || lowerInput.includes('jan dhan') || 
+        lowerInput.includes('बैंक') || lowerInput.includes('खाता') || lowerInput.includes('வங்கி') || 
+        lowerInput.includes('బ్యాంక్') || lowerInput.includes('జన్ధన్')) {
+      responseKey = 'banking';
+      schemeToHighlight = 'jan-dhan-yojana';
     } else if (lowerInput.includes('pan') || lowerInput.includes('पैन')) {
       responseKey = 'pan';
       schemeToHighlight = 'pan-card';
@@ -151,22 +194,17 @@ export default function Home() {
 
         {/* Schemes Section */}
         <Card className="p-6">
-          <div className="flex items-center justify-between mb-6">
-            <div className="flex items-center space-x-3">
-              <FileText className="text-gov-blue text-xl" />
-              <h3 className="text-xl font-semibold text-gray-800">{t.schemesTitle}</h3>
-            </div>
-            <div className="flex space-x-2">
-              <Button variant="outline" size="sm" className="flex items-center space-x-1">
-                <Filter className="w-4 h-4" />
-                <span>{t.filter}</span>
-              </Button>
-              <Button variant="outline" size="sm" className="flex items-center space-x-1">
-                <ArrowUpDown className="w-4 h-4" />
-                <span>{t.sort}</span>
-              </Button>
-            </div>
+          <div className="flex items-center space-x-3 mb-6">
+            <FileText className="text-gov-blue text-xl" />
+            <h3 className="text-xl font-semibold text-gray-800">{t.schemesTitle}</h3>
           </div>
+
+          {/* Filters Component */}
+          <SchemeFilters 
+            language={selectedLanguage}
+            schemes={schemes}
+            onFilteredSchemesChange={setFilteredSchemes}
+          />
 
           {/* Schemes Grid */}
           {isLoading ? (
@@ -179,7 +217,7 @@ export default function Home() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {schemes.map((scheme) => (
+              {filteredSchemes.map((scheme) => (
                 <SchemeCard
                   key={scheme.id}
                   scheme={scheme}

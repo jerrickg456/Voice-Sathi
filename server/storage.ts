@@ -226,6 +226,166 @@ export class MemStorage implements IStorage {
         maxIncome: null,
         documentsRequired: 2,
         status: "active"
+      },
+      {
+        id: "ayushman-bharat",
+        title: "Ayushman Bharat - Pradhan Mantri Jan Arogya Yojana",
+        category: "bpl",
+        type: "Health Insurance",
+        description: "World's largest health insurance scheme providing health cover of ₹5 lakh per family per year for secondary and tertiary care hospitalization.",
+        benefits: [
+          "Health cover of ₹5 lakh per family per year",
+          "Covers 1,393 procedures including pre and post hospitalization",
+          "No premium to be paid by the beneficiary",
+          "Cashless and paperless access to services",
+          "Covers entire family with no restrictions on family size and age"
+        ],
+        eligibility: [
+          "Families identified as per SECC 2011 database",
+          "Rural families under specific categories",
+          "Urban families under occupational categories",
+          "No age limit for family members"
+        ],
+        documents: [
+          "Aadhaar Card",
+          "SECC 2011 data verification",
+          "Family composition details",
+          "Address proof"
+        ],
+        applicationProcess: [
+          "Verification of eligibility through SECC 2011",
+          "Generation of e-Cards at Common Service Centers",
+          "Visit to empanelled hospitals",
+          "Verification through Aadhaar authentication",
+          "Cashless treatment at hospital"
+        ],
+        officialWebsite: "https://pmjay.gov.in",
+        helpline: "14555",
+        targetGroup: "poor_families",
+        ageRange: "0+",
+        maxIncome: null,
+        documentsRequired: 2,
+        status: "active"
+      },
+      {
+        id: "ujjwala-yojana",
+        title: "Pradhan Mantri Ujjwala Yojana",
+        category: "bpl",
+        type: "Cooking Gas Subsidy",
+        description: "A scheme to provide LPG connections to women from BPL households for ensuring universal coverage of cooking gas in the country.",
+        benefits: [
+          "Free LPG connection to BPL households",
+          "Financial assistance for security deposit",
+          "EMI facility for stove and refill",
+          "Clean cooking fuel for health benefits"
+        ],
+        eligibility: [
+          "Women belonging to BPL families",
+          "Age: 18+ years",
+          "Should not have LPG connection in household",
+          "Listed in SECC 2011 database"
+        ],
+        documents: [
+          "BPL Ration Card",
+          "BPL Certificate",
+          "Aadhaar Card",
+          "Bank Account Details",
+          "Address Proof"
+        ],
+        applicationProcess: [
+          "Fill application form at LPG distributor",
+          "Submit required documents",
+          "Verification by distributor",
+          "KYC completion",
+          "LPG connection installation"
+        ],
+        officialWebsite: "https://pmuy.gov.in",
+        helpline: "1906",
+        targetGroup: "women_bpl",
+        ageRange: "18+",
+        maxIncome: null,
+        documentsRequired: 4,
+        status: "active"
+      },
+      {
+        id: "mudra-yojana",
+        title: "Pradhan Mantri Mudra Yojana",
+        category: "general",
+        type: "Business Loan",
+        description: "A scheme to provide loans up to ₹10 lakh to non-corporate, non-farm small/micro enterprises for income generating activities.",
+        benefits: [
+          "Collateral-free loans up to ₹10 lakh",
+          "Three categories: Shishu, Kishore, Tarun",
+          "Support for income generating activities",
+          "Lower interest rates than market"
+        ],
+        eligibility: [
+          "Non-corporate, non-farm small/micro enterprises",
+          "Income generating activities",
+          "Manufacturing, trading, service sectors",
+          "Valid business plan required"
+        ],
+        documents: [
+          "Identity Proof",
+          "Address Proof",
+          "Business Plan",
+          "Income Proof",
+          "Bank Statements"
+        ],
+        applicationProcess: [
+          "Approach any bank or financial institution",
+          "Fill loan application form",
+          "Submit business plan and documents",
+          "Bank verification and processing",
+          "Loan disbursement"
+        ],
+        officialWebsite: "https://mudra.org.in",
+        helpline: "1800-180-1111",
+        targetGroup: "entrepreneurs",
+        ageRange: "18+",
+        maxIncome: null,
+        documentsRequired: 5,
+        status: "active"
+      },
+      {
+        id: "jan-dhan-yojana",
+        title: "Pradhan Mantri Jan Dhan Yojana",
+        category: "general",
+        type: "Banking Service",
+        description: "National Mission for Financial Inclusion to ensure access to financial services like banking, savings, deposit accounts, remittance, credit and insurance.",
+        benefits: [
+          "Zero balance bank account",
+          "RuPay Debit Card with accident insurance",
+          "Overdraft facility after 6 months",
+          "Life insurance cover of ₹30,000",
+          "Direct benefit transfer eligibility"
+        ],
+        eligibility: [
+          "All Indian citizens",
+          "Age: 10+ years",
+          "No minimum balance requirement",
+          "Valid identity documents required"
+        ],
+        documents: [
+          "Aadhaar Card (preferred)",
+          "Alternative: Voter ID, Driving License, PAN Card",
+          "Address Proof",
+          "Passport size photograph"
+        ],
+        applicationProcess: [
+          "Visit any bank branch or Business Correspondent",
+          "Fill account opening form",
+          "Submit documents for verification",
+          "Complete KYC process",
+          "Receive bank account kit with RuPay card"
+        ],
+        officialWebsite: "https://pmjdy.gov.in",
+        helpline: "1800-11-0001",
+        targetGroup: "all_citizens",
+        ageRange: "10+",
+        maxIncome: null,
+        documentsRequired: 2,
+        status: "active"
       }
     ];
 
@@ -267,7 +427,7 @@ export class MemStorage implements IStorage {
 
   async createScheme(insertScheme: InsertScheme): Promise<Scheme> {
     const id = randomUUID();
-    const scheme: Scheme = { ...insertScheme, id };
+    const scheme = { ...insertScheme, id } as Scheme;
     this.schemes.set(id, scheme);
     return scheme;
   }
@@ -278,7 +438,13 @@ export class MemStorage implements IStorage {
 
   async createUserProfile(insertProfile: InsertUserProfile): Promise<UserProfile> {
     const id = randomUUID();
-    const profile: UserProfile = { ...insertProfile, id };
+    const profile: UserProfile = { 
+      ...insertProfile, 
+      id,
+      language: insertProfile.language || 'en',
+      age: insertProfile.age || null,
+      income: insertProfile.income || null
+    };
     this.userProfiles.set(id, profile);
     return profile;
   }

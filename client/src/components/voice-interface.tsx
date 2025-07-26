@@ -28,6 +28,11 @@ export default function VoiceInterface({ language, onVoiceInput }: VoiceInterfac
   }, [transcript, isListening, onVoiceInput]);
 
   const handleMicClick = () => {
+    if (!isSupported) {
+      alert('Voice recognition is not supported in your browser. Please use Chrome, Firefox, or Safari.');
+      return;
+    }
+    
     if (isListening) {
       stopListening();
     } else {
