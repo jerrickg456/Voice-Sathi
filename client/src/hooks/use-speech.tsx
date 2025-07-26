@@ -59,6 +59,7 @@ export function useSpeech(language: string = 'en'): UseSpeechReturn {
 
     recognition.continuous = false;
     recognition.interimResults = true;
+    recognition.maxAlternatives = 1; // Faster processing with single alternative
     recognition.lang = getLanguageCode(language);
 
     recognition.onstart = () => {
@@ -129,25 +130,40 @@ export function useSpeech(language: string = 'en'): UseSpeechReturn {
       }
 
       if (synthesisRef.current && text.trim()) {
-        // Cancel any ongoing speech
+        // Cancel any ongoing speech immediately
         synthesisRef.current.cancel();
 
-        const utterance = new SpeechSynthesisUtterance(text);
-        utterance.lang = getLanguageCode(lang);
-        utterance.rate = 0.8;
-        utterance.pitch = 1;
-        utterance.volume = 1;
+        // Small delay to ensure cancellation completes
+        setTimeout(() => {
+          const utterance = new SpeechSynthesisUtterance(text);
+          utterance.lang = getLanguageCode(lang);
+          utterance.rate = 1.0; // Faster speech for better responsiveness
+          utterance.pitch = 1;
+          utterance.volume = 0.9;
 
-        // Handle speech synthesis errors
-        utterance.onerror = (event) => {
-          console.error('Speech synthesis error:', event);
-        };
+          // Handle speech synthesis errors with retry logic
+          utterance.onerror = (event) => {
+            console.error('Speech synthesis error:', event.error || 'Unknown error');
+            // Retry once on interrupt errors (common with fast interactions)
+            if (event.error === 'interrupted' || event.error === 'canceled') {
+              setTimeout(() => {
+                if (synthesisRef.current && !synthesisRef.current.speaking) {
+                  synthesisRef.current.speak(utterance);
+                }
+              }, 100);
+            }
+          };
 
-        utterance.onend = () => {
-          console.log('Speech synthesis completed');
-        };
+          utterance.onend = () => {
+            console.log('Speech synthesis completed');
+          };
 
-        synthesisRef.current.speak(utterance);
+          utterance.onstart = () => {
+            console.log('Speech synthesis started');
+          };
+
+          synthesisRef.current!.speak(utterance);
+        }, 20); // Minimal delay for better performance
       }
     } catch (error) {
       console.error('Error in speak function:', error);

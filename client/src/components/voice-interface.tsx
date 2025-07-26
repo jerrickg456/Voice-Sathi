@@ -20,10 +20,10 @@ export default function VoiceInterface({ language, onVoiceInput }: VoiceInterfac
       setIsProcessing(true);
       onVoiceInput(transcript);
       
-      // Simulate processing time
+      // Reduced processing time for faster response
       setTimeout(() => {
         setIsProcessing(false);
-      }, 1500);
+      }, 600);
     }
   }, [transcript, isListening, onVoiceInput]);
 
