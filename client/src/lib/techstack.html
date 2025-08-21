@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>VoiceSathi Tech Stack - Hackathon Presentation</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .presentation-container {
+            max-width: 1000px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            border-radius: 24px;
+            box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+            padding: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .presentation-container::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 6px;
+            background: linear-gradient(90deg, #ff6b6b, #4ecdc4, #45b7d1, #96ceb4, #feca57);
+            border-radius: 24px 24px 0 0;
+        }
+
+        .main-title {
+            font-size: 3.5rem;
+            font-weight: 800;
+            text-align: center;
+            margin-bottom: 20px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            opacity: 0;
+            transform: scale(0.8) translateY(-30px);
+            transition: all 1s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .main-title.animate-in {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+
+        .subtitle {
+            text-align: center;
+            font-size: 1.2rem;
+            color: #64748b;
+            margin-bottom: 50px;
+            opacity: 0;
+            transform: translateY(20px);
+            transition: all 0.8s ease-out 0.5s;
+        }
+
+        .subtitle.animate-in {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .flowchart-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 30px;
+            position: relative;
+        }
+
+        .tech-block {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1);
+            position: relative;
+            opacity: 0;
+            transform: translateX(-100px) rotate(-5deg);
+            transition: all 0.8s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+            border: 3px solid transparent;
+            background-clip: padding-box;
+        }
+
+        .tech-block:nth-child(even) {
+            transform: translateX(100px) rotate(5deg);
+        }
+
+        .tech-block.animate-in {
+            opacity: 1;
+            transform: translateX(0) rotate(0deg);
+        }
+
+        .tech-block:hover {
+            transform: translateY(-10px) scale(1.02);
+            box-shadow: 0 20px 40px -5px rgba(0, 0, 0, 0.2);
+        }
+
+        .tech-block::before {
+            content: '';
+            position: absolute;
+            top: -3px;
+            left: -3px;
+            right: -3px;
+            bottom: -3px;
+            border-radius: 20px;
+            z-index: -1;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .tech-block:hover::before {
+            opacity: 1;
+        }
+
+        .frontend::before {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+        }
+
+        .backend::before {
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+        }
+
+        .shared::before {
+            background: linear-gradient(135deg, #45b7d1, #2196f3);
+        }
+
+        .ai::before {
+            background: linear-gradient(135deg, #96ceb4, #8bc34a);
+        }
+
+        .block-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .block-icon {
+            width: 50px;
+            height: 50px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-right: 15px;
+            font-size: 24px;
+            color: white;
+        }
+
+        .frontend .block-icon {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a52);
+        }
+
+        .backend .block-icon {
+            background: linear-gradient(135deg, #4ecdc4, #44a08d);
+        }
+
+        .shared .block-icon {
+            background: linear-gradient(135deg, #45b7d1, #2196f3);
+        }
+
+        .ai .block-icon {
+            background: linear-gradient(135deg, #96ceb4, #8bc34a);
+        }
+
+        .block-title {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: #1a202c;
+        }
+
+        .tech-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .tech-item {
+            background: #f8fafc;
+            border-radius: 12px;
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #475569;
+            position: relative;
+            opacity: 0;
+            transform: translateX(-20px);
+            transition: all 0.4s ease;
+            border-left: 4px solid transparent;
+        }
+
+        .tech-item.animate-in {
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .frontend .tech-item {
+            border-left-color: #ff6b6b;
+        }
+
+        .backend .tech-item {
+            border-left-color: #4ecdc4;
+        }
+
+        .shared .tech-item {
+            border-left-color: #45b7d1;
+        }
+
+        .ai .tech-item {
+            border-left-color: #96ceb4;
+        }
+
+        .tech-item:hover {
+            background: #e2e8f0;
+            transform: translateX(5px);
+        }
+
+        .connection-line {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 4px;
+            height: 40px;
+            background: linear-gradient(180deg, #667eea, #764ba2);
+            border-radius: 2px;
+            opacity: 0;
+            animation: slideDown 0.6s ease-out forwards;
+        }
+
+        .connection-arrow {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            bottom: -8px;
+            width: 0;
+            height: 0;
+            border-left: 8px solid transparent;
+            border-right: 8px solid transparent;
+            border-top: 12px solid #764ba2;
+        }
+
+        @keyframes slideDown {
+            from {
+                height: 0;
+                opacity: 0;
+            }
+            to {
+                height: 40px;
+                opacity: 1;
+            }
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.05);
+            }
+        }
+
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 40px;
+            padding: 20px;
+            background: linear-gradient(135deg, #f8fafc, #e2e8f0);
+            border-radius: 16px;
+            opacity: 0;
+            transform: translateY(30px);
+            transition: all 0.8s ease-out;
+        }
+
+        .stats-bar.animate-in {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .stat-item {
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 800;
+            color: #667eea;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            color: #64748b;
+            margin-top: 5px;
+        }
+
+        @media (max-width: 768px) {
+            .main-title {
+                font-size: 2.5rem;
+            }
+            
+            .presentation-container {
+                padding: 20px;
+            }
+            
+            .tech-block {
+                padding: 20px;
+            }
+            
+            .block-title {
+                font-size: 1.5rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="presentation-container">
+        <h1 class="main-title" id="main-title">🎙️ VoiceSathi</h1>
+        <p class="subtitle" id="subtitle">Indian Government Voice Assistant - Tech Stack Architecture</p>
+
+        <div class="flowchart-grid">
+            <!-- Frontend Block -->
+            <div class="tech-block frontend" id="frontend-block">
+                <div class="block-header">
+                    <div class="block-icon">🎨</div>
+                    <h3 class="block-title">Frontend Layer</h3>
+                    <p style="font-size: 0.9rem; color: #64748b; margin-top: 5px;">(What the user interacts with)</p>
+                </div>
+                <ul class="tech-list">
+                    <li class="tech-item">React + TypeScript (UI Components)</li>
+                    <li class="tech-item">Vite (Development Server & Bundler)</li>
+                    <li class="tech-item">Tailwind CSS + shadcn/ui Components</li>
+                    <li class="tech-item">wouter (Page Navigation/Routing)</li>
+                    <li class="tech-item">TanStack Query (Data Fetching)</li>
+                    <li class="tech-item">Web Speech API (Voice Interface)</li>
+                </ul>
+                <div class="connection-line" id="line-1">
+                    <div class="connection-arrow"></div>
+                </div>
+            </div>
+
+            <!-- Backend Block -->
+            <div class="tech-block backend" id="backend-block">
+                <div class="block-header">
+                    <div class="block-icon">⚙️</div>
+                    <h3 class="block-title">Backend & Data Layer</h3>
+                    <p style="font-size: 0.9rem; color: #64748b; margin-top: 5px;">(The server and data source)</p>
+                </div>
+                <ul class="tech-list">
+                    <li class="tech-item">Express.js + Node.js (API Framework)</li>
+                    <li class="tech-item">TypeScript (Backend Logic)</li>
+                    <li class="tech-item">In-Memory MemStorage (Current Data)</li>
+                    <li class="tech-item">Hardcoded initialSchemes Array</li>
+                </ul>
+                <div class="connection-line" id="line-2">
+                    <div class="connection-arrow"></div>
+                </div>
+            </div>
+
+            <!-- Shared Utilities Block -->
+            <div class="tech-block shared" id="shared-block">
+                <div class="block-header">
+                    <div class="block-icon">🔧</div>
+                    <h3 class="block-title">Shared Code & Tooling</h3>
+                    <p style="font-size: 0.9rem; color: #64748b; margin-top: 5px;">(Cross-platform utilities)</p>
+                </div>
+                <ul class="tech-list">
+                    <li class="tech-item">TypeScript (Full Stack Language)</li>
+                    <li class="tech-item">Drizzle ORM + Zod (Schema Definition)</li>
+                    <li class="tech-item">Node.js crypto (UUID Generation)</li>
+                    <li class="tech-item">Shared Types & Interfaces</li>
+                </ul>
+                <div class="connection-line" id="line-3">
+                    <div class="connection-arrow"></div>
+                </div>
+            </div>
+
+            <!-- Voice Features Block -->
+            <div class="tech-block ai" id="ai-block">
+                <div class="block-header">
+                    <div class="block-icon">🎙️</div>
+                    <h3 class="block-title">Voice Interface Features</h3>
+                    <p style="font-size: 0.9rem; color: #64748b; margin-top: 5px;">(Current voice capabilities)</p>
+                </div>
+                <ul class="tech-list">
+                    <li class="tech-item">Speech-to-Text (SpeechRecognition)</li>
+                    <li class="tech-item">Text-to-Speech (SpeechSynthesis)</li>
+                    <li class="tech-item">Multi-language Support (4 Languages)</li>
+                    <li class="tech-item">Talk-Back Feature</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="stats-bar" id="stats-bar">
+            <div class="stat-item">
+                <div class="stat-number">4</div>
+                <div class="stat-label">Languages</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">✅</div>
+                <div class="stat-label">Working MVP</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">🎙️</div>
+                <div class="stat-label">Voice-First</div>
+            </div>
+            <div class="stat-item">
+                <div class="stat-number">⚡</div>
+                <div class="stat-label">In-Memory</div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            const elements = {
+                title: document.getElementById('main-title'),
+                subtitle: document.getElementById('subtitle'),
+                blocks: [
+                    document.getElementById('frontend-block'),
+                    document.getElementById('backend-block'),
+                    document.getElementById('shared-block'),
+                    document.getElementById('ai-block')
+                ],
+                lines: [
+                    document.getElementById('line-1'),
+                    document.getElementById('line-2'),
+                    document.getElementById('line-3')
+                ],
+                statsBar: document.getElementById('stats-bar')
+            };
+
+            // Animation sequence
+            const animationSequence = [
+                { element: elements.title, delay: 300 },
+                { element: elements.subtitle, delay: 800 },
+                { element: elements.blocks[0], delay: 1300 },
+                { element: elements.lines[0], delay: 1800 },
+                { element: elements.blocks[1], delay: 2300 },
+                { element: elements.lines[1], delay: 2800 },
+                { element: elements.blocks[2], delay: 3300 },
+                { element: elements.lines[2], delay: 3800 },
+                { element: elements.blocks[3], delay: 4300 },
+                { element: elements.statsBar, delay: 5000 }
+            ];
+
+            // Execute animations
+            animationSequence.forEach(({ element, delay }) => {
+                setTimeout(() => {
+                    element.classList.add('animate-in');
+                    
+                    // Animate tech items for blocks
+                    if (element.classList.contains('tech-block')) {
+                        const techItems = element.querySelectorAll('.tech-item');
+                        techItems.forEach((item, index) => {
+                            setTimeout(() => {
+                                item.classList.add('animate-in');
+                            }, index * 100);
+                        });
+                    }
+                }, delay);
+            });
+
+            // Add pulse animation to main title after initial animation
+            setTimeout(() => {
+                elements.title.classList.add('pulse-animation');
+            }, 6000);
+
+            // Interactive hover effects
+            elements.blocks.forEach(block => {
+                block.addEventListener('mouseenter', () => {
+                    block.style.transform = 'translateY(-10px) scale(1.02)';
+                });
+                
+                block.addEventListener('mouseleave', () => {
+                    block.style.transform = 'translateY(0) scale(1)';
+                });
+            });
+        });
+    </script>
+</body>
+</html>

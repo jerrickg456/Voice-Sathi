@@ -1,51 +1,92 @@
-import { Card } from "@/components/ui/card";
+// client/src/components/language-selector.tsx
+
+import { Button } from "@/components/ui/button";
 import { translations } from "@/lib/translations";
+import React from "react";
 
 interface LanguageSelectorProps {
   selectedLanguage: string;
   onLanguageChange: (language: string) => void;
 }
 
-const languages = [
-  { code: 'hi', name: 'हिंदी', label: 'Hindi', country: 'IN' },
-  { code: 'en', name: 'English', label: 'English', country: 'GB' },
-  { code: 'ta', name: 'தமிழ்', label: 'Tamil', country: 'IN' },
-  { code: 'te', name: 'తెలుగు', label: 'Telugu', country: 'IN' }
-];
-
 export default function LanguageSelector({ selectedLanguage, onLanguageChange }: LanguageSelectorProps) {
   const t = translations[selectedLanguage] || translations.en;
 
+  const getLanguageLabel = (langCode: string) => {
+    const labels: Record<string, Record<string, string>> = {
+      hi: { hi: "हिंदी", en: "Hindi", ta: "இந்தி", te: "హిందీ" },
+      en: { hi: "अंग्रेजी", en: "English", ta: "ஆங்கிலம்", te: "ఆంగ్లం" },
+      ta: { hi: "तमिल", en: "Tamil", ta: "தமிழ்", te: "తమిళ్" },
+      te: { hi: "तेलुगू", en: "Telugu", ta: "తెలుగు", te: "తెలుగు" }
+    };
+    return labels[langCode][selectedLanguage] || labels[langCode]['en'];
+  };
+
+  const languages = [
+    { label: getLanguageLabel('hi'), value: 'hi', flag: '🇮🇳' },
+    { label: getLanguageLabel('en'), value: 'en', flag: '🇬🇧' },
+    { label: getLanguageLabel('ta'), value: 'ta', flag: '🇮🇳' },
+    { label: getLanguageLabel('te'), value: 'te', flag: '🇮🇳' },
+  ];
+
+  const handleButtonClick = (langValue: string) => {
+    console.log("LANGUAGE_SELECTOR: handleButtonClick called for:", langValue);
+    console.log("LANGUAGE_SELECTOR: Current selectedLanguage before change:", selectedLanguage);
+    console.log("LANGUAGE_SELECTOR: Calling onLanguageChange with:", langValue);
+    onLanguageChange(langValue);
+    console.log("LANGUAGE_SELECTOR: onLanguageChange called");
+  };
+
+  console.log("LANGUAGE_SELECTOR: Component is rendering. Current selectedLanguage prop:", selectedLanguage);
+  console.log("LANGUAGE_SELECTOR: Available translations:", Object.keys(translations));
+  console.log("LANGUAGE_SELECTOR: Current translation object:", t);
+
   return (
-    <Card className="p-6 mb-6">
-      <div className="text-center mb-6">
-        <h2 className="text-2xl font-semibold text-gray-800 mb-2">
-          {t.languageTitle}
-        </h2>
-        <p className="text-gray-600">{t.languageSubtitle}</p>
+    <div className="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
+      {/* Header Section */}
+      <div className="flex items-center justify-between mb-4">
+        <div>
+          <h2 className="text-xl font-semibold text-gray-900 mb-1">
+            {t.languageTitle}
+          </h2>
+          <p className="text-sm text-gray-600">
+            {t.languageSubtitle}
+          </p>
+        </div>
       </div>
-      
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+
+      {/* Language Selection Buttons */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {languages.map((lang) => (
-          <button
-            key={lang.code}
-            onClick={() => onLanguageChange(lang.code)}
-            className={`p-4 border-2 rounded-lg transition-colors ${
-              selectedLanguage === lang.code
-                ? 'border-gov-blue bg-gov-blue text-white'
-                : 'border-gray-200 hover:border-gov-blue'
-            }`}
+          <Button
+            key={lang.value}
+            variant={selectedLanguage === lang.value ? "default" : "outline"}
+            onClick={() => handleButtonClick(lang.value)}
+            className={`
+              h-12 flex items-center justify-center space-x-2 rounded-md transition-all duration-200
+              ${selectedLanguage === lang.value 
+                ? "bg-blue-600 text-white border-blue-600 shadow-md" 
+                : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50 hover:border-gray-400"
+              }
+            `}
           >
-            <div className="text-center">
-              <div className="text-lg font-semibold">
-                {lang.country}
-              </div>
-              <div className="text-sm">{lang.name}</div>
-              <div className="text-xs opacity-80">{lang.label}</div>
-            </div>
-          </button>
+            <span role="img" aria-label={lang.label} className="text-lg">
+              {lang.flag}
+            </span>
+            <span className="font-medium text-sm">{lang.label}</span>
+          </Button>
         ))}
       </div>
-    </Card>
+
+      {/* Optional Help Text */}
+      <div className="mt-4 pt-4 border-t border-gray-100">
+        <p className="text-xs text-gray-500 text-center">
+          {selectedLanguage === 'hi' 
+            ? "आप किसी भी समय भाषा बदल सकते हैं" 
+            : "You can change the language at any time"
+          }
+        </p>
+      </div>
+    </div>
   );
 }

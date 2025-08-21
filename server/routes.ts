@@ -1,7 +1,16 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertSchemeSchema, insertUserProfileSchema } from "@shared/schema";
+import { insertUserProfileSchema } from "@shared/schema";
+import { z } from 'zod';
+
+// --- UPDATED: The search schema now includes language validation ---
+const searchBodySchema = z.object({
+  query: z.string().min(1, { message: "Query cannot be empty" }),
+  language: z.enum(['en', 'hi', 'ta', 'te'], {
+    required_error: "Language is required",
+  }),
+});
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Get all schemes
@@ -14,13 +23,33 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // --- UPDATED: The search endpoint now uses the language ---
+  app.post("/api/schemes/search", async (req, res) => {
+    try {
+      // 1. Validate and get both the query and the language
+      const { query, language } = searchBodySchema.parse(req.body);
+
+      // 2. Pass both query and language to the storage function
+      const schemes = await storage.searchSchemes(query, language);
+      
+      // 3. Return the found schemes
+      res.json(schemes);
+
+    } catch (error) {
+      console.error("Search API Error:", error);
+      if (error instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid search query", details: error.errors });
+      }
+      res.status(500).json({ message: "Failed to search for schemes" });
+    }
+  });
+
   // Get scheme by ID
   app.get("/api/schemes/:id", async (req, res) => {
     try {
       const scheme = await storage.getScheme(req.params.id);
       if (!scheme) {
-        res.status(404).json({ message: "Scheme not found" });
-        return;
+        return res.status(404).json({ message: "Scheme not found" });
       }
       res.json(scheme);
     } catch (error) {
@@ -38,6 +67,8 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // --- (The rest of your profile routes are unchanged) ---
+
   // Create user profile
   app.post("/api/profile", async (req, res) => {
     try {
@@ -54,8 +85,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const profile = await storage.getUserProfile(req.params.id);
       if (!profile) {
-        res.status(404).json({ message: "Profile not found" });
-        return;
+        return res.status(404).json({ message: "Profile not found" });
       }
       res.json(profile);
     } catch (error) {
@@ -69,8 +99,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const validatedData = insertUserProfileSchema.partial().parse(req.body);
       const profile = await storage.updateUserProfile(req.params.id, validatedData);
       if (!profile) {
-        res.status(404).json({ message: "Profile not found" });
-        return;
+        return res.status(404).json({ message: "Profile not found" });
       }
       res.json(profile);
     } catch (error) {

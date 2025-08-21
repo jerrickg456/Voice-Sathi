@@ -5,12 +5,27 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Scheme } from "@shared/schema";
+import { useLanguage } from "@/contexts/LanguageContext"; // Import the useLanguage hook
+import { translations } from "@/lib/translations"; // Import translations for static text
+
+// Define a type for our language keys for type safety
+type LanguageKey = keyof Scheme['title'];
 
 export default function SchemeDetail() {
   const { id } = useParams();
-  
+  const { language: selectedLanguage } = useLanguage(); // Get language from global context
+  const t = translations[selectedLanguage] || translations.en; // Get translations for static text
+
   const { data: scheme, isLoading, error } = useQuery<Scheme>({
-    queryKey: ['/api/schemes', id],
+    queryKey: ['scheme', id],
+    queryFn: async () => {
+      const response = await fetch(`/api/schemes/${id}`);
+      if (!response.ok) {
+        throw new Error(`Scheme with ID ${id} not found`);
+      }
+      return response.json();
+    },
+    enabled: !!id,
   });
 
   if (isLoading) {
@@ -25,12 +40,12 @@ export default function SchemeDetail() {
     return (
       <div className="min-h-screen bg-gray-50 flex items-center justify-center">
         <Card className="p-8 text-center">
-          <h1 className="text-2xl font-bold text-gray-800 mb-4">Scheme Not Found</h1>
-          <p className="text-gray-600 mb-6">The requested scheme could not be found.</p>
+          <h1 className="text-2xl font-bold text-gray-800 mb-4">{t.schemesTitle} Not Found</h1> {/* Use translation */}
+          <p className="text-gray-600 mb-6">{t.noSchemesFound || "The requested scheme could not be found."}</p> {/* Use translation */}
           <Link href="/">
             <Button>
               <ArrowLeft className="w-4 h-4 mr-2" />
-              Back to Home
+              {t.backToHome || "Back to Home"} {/* Use translation */}
             </Button>
           </Link>
         </Card>
@@ -38,31 +53,40 @@ export default function SchemeDetail() {
     );
   }
 
+  // --- UPDATED: Select the text based on the selectedLanguage from context ---
+  const langKey: LanguageKey = selectedLanguage as LanguageKey; // Cast to LanguageKey
+  
+  // Safely access translated properties, falling back to English if missing
+  const title = scheme.title[langKey] || scheme.title.en;
+  const type = scheme.type[langKey] || scheme.type.en;
+  const description = scheme.description[langKey] || scheme.description.en;
+  const benefits = scheme.benefits[langKey] || scheme.benefits.en;
+  const eligibility = scheme.eligibility[langKey] || scheme.eligibility.en;
+  const documents = scheme.documents[langKey] || scheme.documents.en;
+  const applicationProcess = scheme.applicationProcess[langKey] || scheme.applicationProcess.en;
+
+
   const getSchemeColor = (category: string) => {
     const colors = {
-      farmer: 'bg-green-500',
-      general: 'bg-blue-500',
-      bpl: 'bg-purple-500',
-      default: 'bg-gray-500'
+      farmer: 'bg-green-500', general: 'bg-blue-500', bpl: 'bg-purple-500', default: 'bg-gray-500'
     };
     return colors[category as keyof typeof colors] || colors.default;
   };
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
       <header className="bg-gov-blue text-white shadow-lg">
         <div className="container mx-auto px-4 py-4">
           <div className="flex items-center space-x-4">
             <Link href="/">
               <Button variant="ghost" size="sm" className="text-white hover:bg-blue-600">
                 <ArrowLeft className="w-4 h-4 mr-2" />
-                Back
+                {t.back || "Back"} {/* Use translation */}
               </Button>
             </Link>
             <div>
-              <h1 className="text-2xl font-bold">{scheme.title}</h1>
-              <p className="text-blue-200">{scheme.type}</p>
+              <h1 className="text-2xl font-bold">{title}</h1>
+              <p className="text-blue-200">{type}</p>
             </div>
           </div>
         </div>
@@ -70,29 +94,26 @@ export default function SchemeDetail() {
 
       <div className="container mx-auto px-4 py-6 max-w-6xl">
         <div className="space-y-6">
-          {/* Overview */}
           <Card className="p-6">
             <div className="flex items-start justify-between mb-4">
               <div className="flex items-center space-x-3">
                 <div className={`w-4 h-4 rounded-full ${getSchemeColor(scheme.category)}`}></div>
                 <Badge variant="secondary" className="capitalize">{scheme.category}</Badge>
-                <Badge className="bg-blue-100 text-blue-800">{scheme.type}</Badge>
+                <Badge className="bg-blue-100 text-blue-800">{type}</Badge>
               </div>
             </div>
-            
-            <h2 className="text-2xl font-bold text-gray-800 mb-3">{scheme.title}</h2>
-            <p className="text-gray-700 leading-relaxed">{scheme.description}</p>
+            <h2 className="text-2xl font-bold text-gray-800 mb-3">{title}</h2>
+            <p className="text-gray-700 leading-relaxed">{description}</p>
           </Card>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Benefits */}
             <Card className="p-6">
               <div className="flex items-center space-x-3 mb-4">
                 <Gift className="text-gov-green text-xl" />
-                <h3 className="text-xl font-semibold text-gray-800">Benefits</h3>
+                <h3 className="text-xl font-semibold text-gray-800">{t.benefitsTitle || "Benefits"}</h3> {/* Use translation */}
               </div>
               <ul className="space-y-3">
-                {scheme.benefits.map((benefit, index) => (
+                {benefits.map((benefit, index) => (
                   <li key={index} className="flex items-start space-x-3">
                     <div className="w-2 h-2 bg-gov-green rounded-full mt-2 flex-shrink-0"></div>
                     <span className="text-gray-700">{benefit}</span>
@@ -101,14 +122,13 @@ export default function SchemeDetail() {
               </ul>
             </Card>
 
-            {/* Eligibility */}
             <Card className="p-6">
               <div className="flex items-center space-x-3 mb-4">
                 <UserCheck className="text-gov-orange text-xl" />
-                <h3 className="text-xl font-semibold text-gray-800">Eligibility Criteria</h3>
+                <h3 className="text-xl font-semibold text-gray-800">{t.eligibilityCriteria || "Eligibility Criteria"}</h3> {/* Use translation */}
               </div>
               <ul className="space-y-3">
-                {scheme.eligibility.map((criteria, index) => (
+                {eligibility.map((criteria, index) => (
                   <li key={index} className="flex items-start space-x-3">
                     <div className="w-2 h-2 bg-gov-orange rounded-full mt-2 flex-shrink-0"></div>
                     <span className="text-gray-700">{criteria}</span>
@@ -118,14 +138,13 @@ export default function SchemeDetail() {
             </Card>
           </div>
 
-          {/* Required Documents */}
           <Card className="p-6">
             <div className="flex items-center space-x-3 mb-4">
               <FileText className="text-gov-purple text-xl" />
-              <h3 className="text-xl font-semibold text-gray-800">Required Documents</h3>
+              <h3 className="text-xl font-semibold text-gray-800">{t.requiredDocuments || "Required Documents"}</h3> {/* Use translation */}
             </div>
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {scheme.documents.map((doc, index) => (
+              {documents.map((doc, index) => (
                 <div key={index} className="flex items-center space-x-3 p-3 bg-purple-50 rounded-lg">
                   <FileText className="text-gov-purple text-sm" />
                   <span className="text-gray-700 text-sm">{doc}</span>
@@ -134,14 +153,13 @@ export default function SchemeDetail() {
             </div>
           </Card>
 
-          {/* Application Process */}
           <Card className="p-6">
             <div className="flex items-center space-x-3 mb-4">
               <ClipboardList className="text-gov-blue text-xl" />
-              <h3 className="text-xl font-semibold text-gray-800">Application Process</h3>
+              <h3 className="text-xl font-semibold text-gray-800">{t.applicationProcessTitle || "Application Process"}</h3> {/* Use translation */}
             </div>
             <div className="space-y-4">
-              {scheme.applicationProcess.map((step, index) => (
+              {applicationProcess.map((step, index) => (
                 <div key={index} className="flex items-start space-x-4">
                   <div className="bg-gov-blue text-white rounded-full w-8 h-8 flex items-center justify-center text-sm font-bold flex-shrink-0">
                     {index + 1}
@@ -152,19 +170,13 @@ export default function SchemeDetail() {
             </div>
           </Card>
 
-          {/* Contact Information */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <Card className="p-6">
               <div className="flex items-center space-x-3 mb-4">
                 <Globe className="text-gov-blue text-xl" />
-                <h3 className="text-lg font-semibold text-gray-800">Official Website</h3>
+                <h3 className="text-lg font-semibold text-gray-800">{t.officialWebsite || "Official Website"}</h3> {/* Use translation */}
               </div>
-              <a 
-                href={scheme.officialWebsite || '#'} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="text-blue-600 hover:underline break-words"
-              >
+              <a href={scheme.officialWebsite || '#'} target="_blank" rel="noopener noreferrer" className="text-blue-600 hover:underline break-words">
                 {scheme.officialWebsite}
               </a>
             </Card>
@@ -172,26 +184,22 @@ export default function SchemeDetail() {
             <Card className="p-6">
               <div className="flex items-center space-x-3 mb-4">
                 <Phone className="text-gov-green text-xl" />
-                <h3 className="text-lg font-semibold text-gray-800">Helpline</h3>
+                <h3 className="text-lg font-semibold text-gray-800">{t.helpline || "Helpline"}</h3> {/* Use translation */}
               </div>
-              <a 
-                href={`tel:${scheme.helpline}`}
-                className="text-green-600 hover:underline font-mono text-lg"
-              >
+              <a href={`tel:${scheme.helpline}`} className="text-green-600 hover:underline font-mono text-lg">
                 {scheme.helpline}
               </a>
             </Card>
           </div>
-
-          {/* Action Buttons */}
+          
           <div className="flex flex-col sm:flex-row gap-4">
             <Button className="flex-1 bg-gov-blue hover:bg-blue-600 text-white py-4">
               <ExternalLink className="w-5 h-5 mr-2" />
-              Apply Online
+              {t.applyOnline || "Apply Online"} {/* Use translation */}
             </Button>
             <Button variant="outline" className="flex-1 py-4">
               <Download className="w-5 h-5 mr-2" />
-              Download Form
+              {t.downloadForm || "Download Form"} {/* Use translation */}
             </Button>
           </div>
         </div>
