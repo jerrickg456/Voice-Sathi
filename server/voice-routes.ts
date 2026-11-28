@@ -15,9 +15,9 @@ import fs from "fs";
 import path from "path";
 import { z } from "zod";
 import { LANG_CODES, type Lang } from "@shared/i18n";
-import { PROFILE_FIELDS, activeFields, type Profile } from "@shared/profile";
+import { PROFILE_FIELDS, type Profile } from "@shared/profile";
 import { type EntitlementReport } from "@shared/schemes";
-import { evaluate } from "@shared/catalog";
+import { evaluate, SCHEMES } from "@shared/catalog";
 import { serverVoiceAvailable, neuralLanguages } from "./tts";
 import {
   parseField, extractMany, detectCommand, detectScheme, detectFieldMention, parseYesNo, normalise,
@@ -26,9 +26,13 @@ import {
 
 // ---------------- config ----------------
 const env = (k: string, d = "") => (process.env[k] ?? d).trim();
-const LLM_API_KEY = env("LLM_API_KEY");
-const LLM_BASE_URL = env("LLM_BASE_URL", "https://integrate.api.nvidia.com/v1").replace(/\/$/, "");
-const LLM_MODEL = env("LLM_MODEL", "meta/llama-3.1-8b-instruct");
+// Optional AI understanding. GROQ_API_KEY alone is enough (fast, free tier); any other OpenAI-compatible
+// provider works via LLM_API_KEY + LLM_BASE_URL + LLM_MODEL. Without a key the offline parser does everything.
+const GROQ_API_KEY = env("GROQ_API_KEY");
+const LLM_API_KEY = env("LLM_API_KEY") || GROQ_API_KEY;
+const LLM_BASE_URL = env("LLM_BASE_URL", GROQ_API_KEY ? "https://api.groq.com/openai/v1" : "https://integrate.api.nvidia.com/v1").replace(/\/$/, "");
+const LLM_MODEL = env("LLM_MODEL", GROQ_API_KEY ? "openai/gpt-oss-120b" : "meta/llama-3.1-8b-instruct");
+const LLM_PROVIDER = LLM_BASE_URL.includes("groq.com") ? "Groq" : LLM_BASE_URL.includes("nvidia") ? "NVIDIA" : "OpenAI-compatible";
 const DATA_DIR = env("DATA_DIR", path.resolve(process.cwd(), "data"));
 
 const langSchema = z.enum(LANG_CODES as [Lang, ...Lang[]]);
@@ -86,31 +90,67 @@ function limited(req: Request, res: Response, max: number): boolean {
 }
 
 // ---------------- optional LLM understanding ----------------
-async function llmExtract(fieldIds: string[], utterance: string, lang: Lang): Promise<Record<string, unknown> | null> {
+/** One JSON-mode chat call; null on any error/timeout so the offline parser takes over. */
+async function llmJson(system: string, user: string, maxTokens = 300): Promise<Record<string, unknown> | null> {
   if (!LLM_API_KEY) return null;
-  const spec = PROFILE_FIELDS.filter((f) => fieldIds.includes(f.id)).map((f) => {
-    const opts = f.options ? ` one of [${f.options.map((o) => o.value).join(", ")}]` : "";
-    return `- ${f.id} (${f.kind}${opts}): ${f.label.en}`;
-  }).join("\n");
   const ctrl = new AbortController();
-  const timer = setTimeout(() => ctrl.abort(), 6000);
+  const timer = setTimeout(() => ctrl.abort(), 8000);
+  const reasoning = /gpt-oss|qwen3|deepseek-r1/i.test(LLM_MODEL);   // reasoning models: keep thinking short
+  const call = (jsonMode: boolean) => fetch(`${LLM_BASE_URL}/chat/completions`, {
+    method: "POST", signal: ctrl.signal,
+    headers: { "Content-Type": "application/json", Authorization: `Bearer ${LLM_API_KEY}` },
+    body: JSON.stringify({
+      model: LLM_MODEL, temperature: 0, max_tokens: reasoning ? maxTokens + 700 : maxTokens,
+      ...(reasoning ? { reasoning_effort: "low" } : {}),
+      ...(jsonMode ? { response_format: { type: "json_object" } } : {}),
+      messages: [{ role: "system", content: system }, { role: "user", content: user }],
+    }),
+  });
   try {
-    const r = await fetch(`${LLM_BASE_URL}/chat/completions`, {
-      method: "POST", signal: ctrl.signal,
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${LLM_API_KEY}` },
-      body: JSON.stringify({
-        model: LLM_MODEL, temperature: 0, max_tokens: 300,
-        messages: [
-          { role: "system", content: "You extract welfare-application answers from Indian citizens' speech (Hindi, English, Hinglish, Bengali, Marathi, Tamil, Telugu, Kannada, code-mixed). Return ONLY a JSON object with the requested keys that are clearly stated. Names in their original script. Money as a plain rupee number (2 lakh = 200000, monthly income x12 for yearly). yesno as true/false. Omit anything not stated." },
-          { role: "user", content: `Fields:\n${spec}\n\nLanguage: ${lang}\nSpeech: """${utterance}"""` },
-        ],
-      }),
-    });
+    let r = await call(true);
+    if (r.status === 400) r = await call(false);          // provider without JSON mode
     if (!r.ok) return null;
     const data: any = await r.json();
     const json = String(data?.choices?.[0]?.message?.content ?? "").match(/\{[\s\S]*\}/)?.[0];
     return json ? JSON.parse(json) : null;
   } catch { return null; } finally { clearTimeout(timer); }
+}
+
+const LANG_HINT = "Indian citizens' speech (Hindi, English, Hinglish, Bengali, Marathi, Tamil, Telugu, Kannada, often code-mixed and transcribed by speech recognition, so expect spelling mistakes)";
+
+async function llmExtract(fieldIds: string[], utterance: string, lang: Lang): Promise<Record<string, unknown> | null> {
+  const spec = PROFILE_FIELDS.filter((f) => fieldIds.includes(f.id)).map((f) => {
+    const opts = f.options ? ` one of [${f.options.map((o) => o.value).join(", ")}]` : "";
+    return `- ${f.id} (${f.kind}${opts}): ${f.label.en}`;
+  }).join("\n");
+  return llmJson(
+    `You extract welfare-application answers from ${LANG_HINT}. Return ONLY a JSON object with the requested keys that are clearly stated or clearly implied (e.g. "I grow wheat" means occupation farmer; "my wife and 3 kids" means familyMembers 5). Names in their original script. Money as a plain rupee number (2 lakh = 200000; monthly income x12 for yearly). yesno as true/false. Choice fields must use exactly one of the listed values. Omit anything not stated.`,
+    `Fields:\n${spec}\n\nLanguage: ${lang}\nSpeech: """${utterance}"""`,
+  );
+}
+
+const SCHEME_LIST = SCHEMES.map((s) => `${s.id}: ${s.name.en}`).join("\n");
+type Intent = { type: "scheme"; schemeId: string } | { type: "edit"; fieldId: string } | { type: "confirm"; value: boolean } | { type: "share" | "print" | "documents" | "unknown" };
+
+/** Free-form follow-ups on the review/results screens ("is there anything for my daughter's studies?"). */
+async function llmIntent(utterance: string, lang: Lang, stage: "review" | "results", eligibleIds: string[]): Promise<Intent | null> {
+  const fields = PROFILE_FIELDS.map((f) => `${f.id}: ${f.label.en}`).join("\n");
+  const out = await llmJson(
+    `You route what a citizen says to a welfare-scheme assistant. Input is ${LANG_HINT}. Reply with ONLY JSON, one of:
+{"type":"scheme","schemeId":"<id>"}  - they ask about a scheme or a need a scheme covers (pick the best id from the list; prefer ids they are eligible for)
+{"type":"edit","fieldId":"<id>"}     - they want to change one of their answers
+{"type":"confirm","value":true|false} - plain yes/no (yes = go ahead / correct)
+{"type":"share"} | {"type":"print"} | {"type":"documents"} - share on WhatsApp / print / which documents to bring
+{"type":"unknown"} - anything else`,
+    `Stage: ${stage}\nEligible scheme ids: ${eligibleIds.join(", ") || "(none yet)"}\n\nSchemes:\n${SCHEME_LIST}\n\nAnswer fields:\n${fields}\n\nLanguage: ${lang}\nSpeech: """${utterance}"""`,
+    80,
+  );
+  if (!out || typeof out.type !== "string") return null;
+  if (out.type === "scheme" && stage === "results" && SCHEMES.some((s) => s.id === out.schemeId)) return { type: "scheme", schemeId: String(out.schemeId) };
+  if (out.type === "edit" && PROFILE_FIELDS.some((f) => f.id === out.fieldId)) return { type: "edit", fieldId: String(out.fieldId) };
+  if (out.type === "confirm" && typeof out.value === "boolean") return { type: "confirm", value: out.value };
+  if (out.type === "share" || out.type === "print" || out.type === "documents") return { type: out.type };
+  return null;
 }
 
 /** LLM output goes back through the same strict parser, so validation is identical either way. */
@@ -139,8 +179,9 @@ export function registerVoiceRoutes(app: Express) {
       serverTts: serverVoiceAvailable(),
       neuralVoices: neuralLanguages(),
       llmModel: LLM_API_KEY ? LLM_MODEL : null,
+      llmProvider: LLM_API_KEY ? LLM_PROVIDER : null,
       notes: [
-        LLM_API_KEY ? `AI understanding: ${LLM_MODEL} (offline parser as fallback)` : "AI key not set – built-in offline parser in use",
+        LLM_API_KEY ? `AI understanding: ${LLM_PROVIDER} ${LLM_MODEL} (offline parser as fallback)` : "AI key not set – built-in offline parser in use",
       ],
     });
   });
@@ -172,6 +213,12 @@ export function registerVoiceRoutes(app: Express) {
       if (field) return res.json({ type: "edit", fieldId: field });
       const yn = parseYesNo(utterance);
       if (yn !== null) return res.json({ type: "confirm", value: yn });
+      // rules found nothing: let the AI interpret free-form questions
+      if (LLM_API_KEY) {
+        const eligible = stage === "results" ? evaluate(profile).results.filter((r) => r.verdict !== "no").map((r) => r.id) : [];
+        const intent = await llmIntent(utterance, lang, stage, eligible);
+        if (intent) return res.json({ ...intent, engine: "llm" });
+      }
       return res.json({ type: "unknown" });
     }
 
@@ -187,17 +234,27 @@ export function registerVoiceRoutes(app: Express) {
     const words = t.split(" ").length;
 
     if (LLM_API_KEY && words >= 3) {
-      const wanted = words >= 6 ? activeFields(profile).map((f) => f.id).concat(["landAcres", "incomeTaxPayer"]) : [field.id];
+      const wanted = words >= 6 ? PROFILE_FIELDS.map((f) => f.id) : [field.id];   // long answers can mention anything
       const llm = await llmExtract(Array.from(new Set(wanted)), utterance, lang);
       if (llm) { values = validate(llm); if (Object.keys(values).length) engine = "llm"; }
     }
     if (words >= 6) {
       for (const [k, v] of Object.entries(extractMany(utterance))) if (values[k] === undefined) values[k] = v as FieldValue;
     }
-    if (values[field.id] === undefined) {
+    // the AI read a long sentence and found no name: don't let the rules guess one from random words
+    const aiSkippedName = engine === "llm" && words >= 6 && field.id === "name";
+    if (values[field.id] === undefined && !aiSkippedName) {
       const r = parseField(field, utterance);
       if (r.ok) values[field.id] = r.value!;
-      else if (!Object.keys(values).length) return res.json({ type: "invalid", error: r.error, engine });
+      else if (!Object.keys(values).length) {
+        // short answer the rules could not read (e.g. "chhota sa kheti ka kaam"): one AI attempt before re-asking
+        if (LLM_API_KEY && words < 3) {
+          const llm = await llmExtract([field.id], utterance, lang);
+          const v = llm ? validate(llm) : {};
+          if (v[field.id] !== undefined) return res.json({ type: "values", values: v, engine: "llm" });
+        }
+        return res.json({ type: "invalid", error: r.error, engine });
+      }
     }
     res.json({ type: "values", values, engine });
   });

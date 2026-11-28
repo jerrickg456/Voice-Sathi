@@ -15,9 +15,6 @@ services:
         value: 0.0.0.0
       - key: DATA_DIR
         value: /app/data
-      - key: LLM_API_KEY
+      # optional: free Groq key turns on AI understanding (app works without it)
+      - key: GROQ_API_KEY
         sync: false
-      - key: LLM_BASE_URL
-        value: https://integrate.api.nvidia.com/v1
-      - key: LLM_MODEL
-        value: meta/llama-3.1-8b-instruct

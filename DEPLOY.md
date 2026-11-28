@@ -9,7 +9,7 @@ The microphone only works over **HTTPS** (or on localhost), so use a host that p
 2. Go to https://dashboard.render.com, sign in with GitHub, then **New → Blueprint**.
 3. Pick the repo. Render reads `render.yaml` and creates the `voicesathi` web service from the `Dockerfile`.
 4. Click **Apply**. The first build takes about 5 minutes. You get a URL like `https://voicesathi.onrender.com`.
-5. Optional: under **Environment**, set `LLM_API_KEY` and save. Render redeploys automatically. No key is needed.
+5. Optional: under **Environment**, set `GROQ_API_KEY` (free at console.groq.com) and save. Render redeploys automatically. No key is needed.
 
 Notes: the free plan sleeps after 15 minutes idle, so the first visit after that takes about 50 seconds. Open the
 link a minute before your demo. Saved cases reset on redeploy on the free plan, which is fine for a prototype.
@@ -43,9 +43,10 @@ npm install && npm run dev       # http://localhost:5000
 | `DATA_DIR` | `./data` | Where `cases.json` (saved packs) is written |
 | `ESPEAK_BIN` | `espeak-ng` | Offline voice binary (installed in the Docker image) |
 | `NEURAL_TTS_URL` | `http://127.0.0.1:5050` | Neural voice service for bn/mr/ta/te/kn (see `tts-service/README.md`) |
-| `LLM_API_KEY` | none | Turns on AI understanding (any OpenAI-compatible API) |
-| `LLM_BASE_URL` | NVIDIA NIM | e.g. `https://api.openai.com/v1`, `https://api.groq.com/openai/v1` |
-| `LLM_MODEL` | `meta/llama-3.1-8b-instruct` | Model name for that provider |
+| `GROQ_API_KEY` | none | Turns on AI understanding via Groq (`openai/gpt-oss-120b`) |
+| `LLM_API_KEY` | none | Or use any other OpenAI-compatible API |
+| `LLM_BASE_URL` | Groq if `GROQ_API_KEY` is set, else NVIDIA NIM | e.g. `https://api.openai.com/v1`, `https://api.groq.com/openai/v1` |
+| `LLM_MODEL` | `openai/gpt-oss-120b` on Groq | Model name for that provider |
 
 ---
 

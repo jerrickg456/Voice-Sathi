@@ -95,7 +95,7 @@ The built-in mic uses the browser's free speech recognition.
 | "dihadi mazdoor", "ತಳ್ಳುಗಾಡಿ", "kiraye ka ghar" | labourer · street vendor · no own house |
 | "Bengaluru", "UP se hoon", "পশ্চিমবঙ্গ" | Karnataka · Uttar Pradesh · West Bengal |
 
-**Optional AI upgrade:** set `LLM_API_KEY` (any OpenAI-compatible API). The model's output is re-checked by the
+**Optional AI upgrade:** set `GROQ_API_KEY` (free) or `LLM_API_KEY` (any OpenAI-compatible API). The AI reads long, messy, code-mixed answers ("gehun ugata hoon do bigha mein, mahine ka 6 hazaar") and free-form follow-up questions ("is there help for my daughter's studies?") in all 7 languages. The model's output is re-checked by the
 same parser, and after a 6-second timeout the parser takes over.
 
 ## 🏗️ Architecture
