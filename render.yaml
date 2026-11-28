@@ -15,8 +15,6 @@ services:
         value: 0.0.0.0
       - key: DATA_DIR
         value: /app/data
-      - key: WISPR_API_KEY
-        sync: false   # paste in the Render dashboard when you have it
       - key: LLM_API_KEY
         sync: false
       - key: LLM_BASE_URL

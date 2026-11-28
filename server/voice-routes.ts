@@ -3,12 +3,11 @@
 //   GET  /api/health                 liveness for Docker / Render
 //   GET  /api/status                 which speech + understanding engines are active
 //   POST /api/understand             one utterance -> field values / command / intent
-//   POST /api/transcribe             16 kHz WAV (base64) -> text via Wispr Flow (optional)
 //   POST /api/cases                  save a profile, get a reference no. + entitlement report
 //   GET  /api/cases/:ref             open a saved case (shareable link / voice "status")
 //
 // Everything works with ZERO keys: the offline parser handles understanding and the
-// browser handles speech. LLM_API_KEY and WISPR_API_KEY only make it better.
+// browser handles speech. LLM_API_KEY only makes understanding better.
 
 import type { Express, Request, Response } from "express";
 import { randomBytes } from "crypto";
@@ -30,8 +29,6 @@ const env = (k: string, d = "") => (process.env[k] ?? d).trim();
 const LLM_API_KEY = env("LLM_API_KEY");
 const LLM_BASE_URL = env("LLM_BASE_URL", "https://integrate.api.nvidia.com/v1").replace(/\/$/, "");
 const LLM_MODEL = env("LLM_MODEL", "meta/llama-3.1-8b-instruct");
-const WISPR_API_KEY = env("WISPR_API_KEY");
-const WISPR_API_URL = env("WISPR_API_URL", "https://platform-api.wisprflow.ai/api/v1/dash/api");
 const DATA_DIR = env("DATA_DIR", path.resolve(process.cwd(), "data"));
 
 const langSchema = z.enum(LANG_CODES as [Lang, ...Lang[]]);
@@ -139,12 +136,10 @@ export function registerVoiceRoutes(app: Express) {
   app.get("/api/status", (_req, res) => {
     res.json({
       understanding: LLM_API_KEY ? "llm+rules" : "rules",
-      stt: WISPR_API_KEY ? "wispr" : "browser",
       serverTts: espeakAvailable,
       llmModel: LLM_API_KEY ? LLM_MODEL : null,
       notes: [
         LLM_API_KEY ? `AI understanding: ${LLM_MODEL} (offline parser as fallback)` : "AI key not set – built-in offline parser in use",
-        WISPR_API_KEY ? "Speech-to-text: Wispr Flow API (browser as fallback)" : "Wispr Flow key not set – browser speech recognition in use",
       ],
     });
   });
@@ -204,36 +199,6 @@ export function registerVoiceRoutes(app: Express) {
       else if (!Object.keys(values).length) return res.json({ type: "invalid", error: r.error, engine });
     }
     res.json({ type: "values", values, engine });
-  });
-
-  app.post("/api/transcribe", async (req, res) => {
-    if (!WISPR_API_KEY) return res.status(503).json({ message: "Wispr Flow key not set – using browser speech recognition." });
-    if (limited(req, res, 40)) return;
-    const body = z.object({ audio: z.string().min(100).max(34_000_000), lang: langSchema.default("hi"), autodetect: z.boolean().default(false) }).safeParse(req.body);
-    if (!body.success) return res.status(400).json({ message: "Invalid audio" });
-    const ctrl = new AbortController();
-    const timer = setTimeout(() => ctrl.abort(), 20000);
-    try {
-      const r = await fetch(WISPR_API_URL, {
-        method: "POST", signal: ctrl.signal,
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${WISPR_API_KEY}` },
-        body: JSON.stringify({
-          audio: body.data.audio,
-          // Hinglish & code-mixing are normal here: allow English alongside the chosen language
-          language: body.data.autodetect ? [] : Array.from(new Set([body.data.lang, "en"])),
-          context: {
-            app: { name: "VoiceSathi", type: "other" },
-            dictionary_context: ["VoiceSathi", "PM-KISAN", "Ayushman", "Aadhaar", "Ujjwala", "MGNREGA", "SVANidhi", "Mudra", "Sukanya", "Jan Dhan", "lakh", "hazaar", "kutcha", "pucca", "OBC", "SC", "ST"],
-            textbox_contents: { before_text: "", selected_text: "", after_text: "" },
-          },
-        }),
-      });
-      const data: any = await r.json().catch(() => ({}));
-      if (!r.ok) return res.status(502).json({ message: data?.detail || `Wispr error ${r.status}` });
-      res.json({ text: String(data.text ?? "").trim(), detectedLanguage: data.detected_language ?? null, ms: data.total_time ?? null });
-    } catch {
-      res.status(502).json({ message: "Could not reach Wispr Flow" });
-    } finally { clearTimeout(timer); }
   });
 
   app.post("/api/cases", (req, res) => {

@@ -26,7 +26,7 @@ Open **http://localhost:3000** and press the big mic.
 1. **Choose a language:** हिंदी · English · বাংলা · मराठी · தமிழ் · తెలుగు · ಕನ್ನಡ
 2. **Answer about 12 questions by voice.** The assistant speaks each question and listens hands-free. Questions
    adapt to earlier answers (land is asked only of farmers, pregnancy only of women aged 18–45).
-3. **Or say everything at once.** For example, with Wispr Flow:
+3. **Or say everything at once.** For example, dictating with Wispr Flow into the text box:
    > *"Mera naam Sunita Devi hai, umar 52 saal, gaon mein rehti hoon, UP, kheti karti hoon, 3 acre zameen, 80 hazaar kamai, 5 log"*
 
    This fills 8 fields in one go. VoiceSathi then asks only what is missing.
@@ -54,14 +54,19 @@ Voice commands work at any step: *repeat / dobara*, *back / peeche*, *help / mad
   Mahtari Vandan, plus schemes in Delhi, Punjab, Kerala, Gujarat, Rajasthan, UP, Bihar and Haryana.
 - Amounts are as last announced and change often. Every card links to the official portal and helpline.
 
-## ✨ Wispr Flow integration
+## ✨ Built for Wispr Flow dictation
 
-| Mode | Setup | How it works |
-|---|---|---|
-| **Wispr Flow API** | Set `WISPR_API_KEY` | The mic records 16 kHz mono WAV in the browser, `POST /api/transcribe` sends it to the Wispr Flow API (the key stays on the server). It passes the chosen language plus English for code-mixing, and a dictionary of welfare terms (Aadhaar, PM-KISAN, Ujjwala…). If Wispr is unreachable, it falls back to browser speech recognition. |
-| **Wispr Flow app** (desktop or mobile) | None | Click the text box, hold the Wispr hotkey and speak. Long dictations go through the multi-field extractor. |
+Wispr Flow types speech into whatever text box is focused, so VoiceSathi is designed around that:
 
-How to get a key: see [DEPLOY.md](DEPLOY.md#wispr-flow-api-key).
+- **Say it all in one breath.** Hold the Wispr hotkey over VoiceSathi's text box and describe your situation in
+  any language or mix. The multi-field extractor pulls out every answer it can find (name, age, state, village or
+  city, work, land, income, family size, house type, phone) and the assistant asks only what is missing.
+- **No Enter key.** A burst of dictated text is detected and sent automatically after a short pause, so the whole
+  interview can be done hands-free with Flow.
+- **Code-mixing is normal:** "80 hazaar kamai", "2 acre zameen", "kiraye ka ghar" all parse correctly.
+
+Wispr does not offer a public transcription API (confirmed by Wispr support), so there is no Wispr key to set.
+The built-in mic uses the browser's free speech recognition.
 
 ## 🧠 How it understands speech without AI
 
@@ -84,8 +89,8 @@ same parser, and after a 6-second timeout the parser takes over.
 ```
 Browser (React + Vite)                          Server (Express, TypeScript)
  ├─ speechSynthesis → questions spoken aloud      ├─ POST /api/understand  → voice-parser (+ optional LLM)
- ├─ Web Speech API  ─┐                            ├─ POST /api/transcribe  → Wispr Flow API (optional)
- ├─ WAV recorder ────┴─ (Wispr mode) ───────────► ├─ POST /api/cases       → eligibility engine → ref no.
+ ├─ Web Speech API → answers by mic               ├─ POST /api/cases       → eligibility engine → ref no.
+ ├─ Wispr Flow dictation → text box (auto-send)   ├─ GET  /api/tts         → offline eSpeak NG voice
  └─ pages/home.tsx: conversation state machine    ├─ GET  /api/cases/:ref  → shareable pack
                                                   └─ GET  /api/health, /api/status
 shared/  i18n.ts · profile.ts (interview) · catalog.ts (113-scheme engine) · voice-parser.ts
@@ -96,17 +101,17 @@ shared/  i18n.ts · profile.ts (interview) · catalog.ts (113-scheme engine) · 
 | `shared/profile.ts` | The adaptive spoken interview: 19 questions × 7 languages, with conditional questions |
 | `shared/schemes*.ts`, `catalog.ts` | **113 schemes**: 75 central + 38 state schemes across 19 states, with rules, yearly value estimates, documents and where to apply |
 | `shared/voice-parser.ts` | Multilingual speech-to-value parser, bulk extraction, intents |
-| `server/voice-routes.ts` | API, Wispr proxy, optional LLM, case store, rate limiting |
+| `server/voice-routes.ts` | API, optional LLM, case store, rate limiting |
+| `server/tts.ts` | Offline eSpeak NG voice for languages a browser cannot speak |
 | `client/src/pages/home.tsx` | Voice conversation, live profile, results, sharing |
-| `client/src/hooks/use-voice-loop.ts` | Promise-based `speak()` / `listen()` (browser or Wispr) |
-| `client/src/lib/wav-recorder.ts` | Microphone → 16 kHz WAV with end-of-speech detection |
+| `client/src/hooks/use-voice-loop.ts` | Promise-based `speak()` / `listen()` (browser voices, server voice fallback) |
 
 ## ⚙️ Dependencies and fallbacks
 
 | Dependency | Cost | If it becomes costly or goes down |
 |---|---|---|
 | Browser speech (speech-to-text and text-to-speech) | Free | Typing and Wispr dictation still work |
-| Wispr Flow API (optional) | Usage-based | Automatic fallback to browser speech recognition |
+| eSpeak NG offline voice | Free, open source, in the Docker image | Text stays on screen |
 | LLM (optional) | Per token | Automatic fallback to the offline parser |
 | Parser and eligibility engine | Free (our code) | Not applicable |
 

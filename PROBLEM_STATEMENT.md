@@ -78,7 +78,8 @@ what is needed to decide eligibility.
 | Component | Used for | Cost | If it becomes costly or goes down |
 |---|---|---|---|
 | Browser Web Speech API | Speech-to-text and text-to-speech | Free | Text box, typing and Wispr dictation still work |
-| **Wispr Flow API** (optional) | Higher-accuracy speech-to-text, code-mixed speech | Usage-based | Automatic fallback to browser speech recognition |
+| **Wispr Flow** (user's own dictation app) | Fast, code-mixed dictation into the text box | Free for users / Flow Pro | The built-in mic does the same job, one answer at a time |
+| eSpeak NG (open source, offline) | Voice for languages a browser cannot speak | Free | Questions stay on screen as text |
 | Offline multilingual parser (our code) | Understanding answers | Free | Not applicable: this is the baseline |
 | LLM via an OpenAI-compatible API (optional) | Messy or long answers | Per token | 6-second timeout, then the offline parser takes over |
 | Eligibility engine (our code) | Rules for 113 schemes | Free | Not applicable: runs on our own server |

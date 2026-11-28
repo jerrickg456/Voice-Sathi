@@ -14,8 +14,8 @@ import { COPY } from "@/lib/copy";
 import { ResultsView, shareText, headline } from "@/components/results-view";
 
 type Stage = "welcome" | "interview" | "review" | "results";
-type Msg = { who: "bot" | "user"; text: string; via?: "voice" | "wispr" | "typed" };
-type Status = { understanding: string; stt: "browser" | "wispr"; serverTts?: boolean; notes: string[] };
+type Msg = { who: "bot" | "user"; text: string; via?: "voice" | "dictated" | "typed" };
+type Status = { understanding: string; serverTts?: boolean; notes: string[] };
 type CaseRes = { ref: string; report: EntitlementReport; createdAt: string };
 
 const spell = (ref: string) => ref.replace(/-/g, " ").split("").join(" ").replace(/\s+/g, " ");
@@ -37,7 +37,7 @@ function initialLang(): Lang {
 export default function Home() {
   const [lang, setLangState] = useState<Lang>(initialLang);
   const { data: status } = useQuery<Status>({ queryKey: ["/api/status"], queryFn: () => fetch("/api/status").then((r) => r.json()) });
-  const voice = useVoiceLoop(lang, status?.stt ?? "browser", Boolean(status?.serverTts));
+  const voice = useVoiceLoop(lang, Boolean(status?.serverTts));
 
   const [stage, setStage] = useState<Stage>("welcome");
   const [profile, setProfile] = useState<Profile>({});
@@ -106,7 +106,7 @@ export default function Home() {
     setBusy(true);
     push({ who: "bot", text: L("checking") });
     try {
-      const c = await post<CaseRes>("/api/cases", { profile: S.current.profile, lang: S.current.lang, channel: status?.stt ?? "browser" });
+      const c = await post<CaseRes>("/api/cases", { profile: S.current.profile, lang: S.current.lang, channel: "voice" });
       setResult(c); S.current.result = c;
       setStage("results"); S.current.stage = "results";
       window.history.replaceState(null, "", `/?case=${c.ref}`);
@@ -233,15 +233,28 @@ export default function Home() {
     if (voice.state === "speaking") voice.stop();
     if (stage === "welcome") return begin();
     const heard = await voice.listen(lang);
-    if (heard) await handle(heard, status?.stt === "wispr" ? "wispr" : "voice");
+    if (heard) await handle(heard, "voice");
   };
 
-  const sendText = async () => {
-    const v = text.trim(); if (!v) return;
+  // Wispr Flow (and other dictation tools) insert a whole sentence into the focused box at once.
+  // A burst like that is sent automatically after a short pause – no Enter key needed.
+  const autoSendTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const latestText = useRef("");
+  const onTextChange = (v: string) => {
+    const burst = v.length - latestText.current.length >= 12;
+    latestText.current = v; setText(v);
+    if (autoSendTimer.current) clearTimeout(autoSendTimer.current);
+    if (burst) autoSendTimer.current = setTimeout(() => { if (latestText.current.trim()) sendText(latestText.current, "dictated"); }, 1200);
+  };
+
+  const sendText = async (value = text, via?: Msg["via"]) => {
+    const v = value.trim(); if (!v) return;
+    if (autoSendTimer.current) clearTimeout(autoSendTimer.current);
+    latestText.current = "";
     setText(""); voice.stop();
     if (S.current.stage === "welcome") { setStage("interview"); S.current.stage = "interview"; const f = nextField({}, new Set()); setCurrent(f); S.current.current = f; }
     // A long, fluent paragraph arriving at once is almost always a Wispr Flow dictation.
-    await handle(v, v.split(/\s+/).length >= 5 ? "wispr" : "typed");
+    await handle(v, via ?? (v.split(/\s+/).length >= 5 ? "dictated" : "typed"));
   };
 
   // ---------- open a shared case from ?case= ----------
@@ -318,12 +331,12 @@ export default function Home() {
               <div className="flex gap-2">
                 <div className="relative flex-1">
                   <Keyboard className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" />
-                  <textarea ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} rows={2}
+                  <textarea ref={inputRef} value={text} onChange={(e) => onTextChange(e.target.value)} rows={2}
                     onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendText(); } }}
                     placeholder={COPY.typeHere[lang]} data-testid="wispr-input"
                     className="w-full pl-9 pr-3 py-2.5 rounded-xl border bg-white text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-300" />
                 </div>
-                <button onClick={sendText} disabled={!text.trim()} className="px-4 rounded-xl bg-indigo-600 text-white disabled:opacity-40"><Send className="w-4 h-4" /></button>
+                <button onClick={() => sendText()} disabled={!text.trim()} className="px-4 rounded-xl bg-indigo-600 text-white disabled:opacity-40"><Send className="w-4 h-4" /></button>
               </div>
               <p className="text-xs text-slate-500 mt-2">✨ {COPY.sayAll[lang]}</p>
             </div>
@@ -339,7 +352,7 @@ export default function Home() {
                     <div key={i} className={`flex ${m.who === "user" ? "justify-end" : "justify-start"}`}>
                       <div className={`max-w-[88%] rounded-2xl px-3.5 py-2 text-[15px] leading-relaxed ${m.who === "user" ? "bg-indigo-600 text-white rounded-br-sm" : "bg-slate-100 text-slate-800 rounded-bl-sm"}`}>
                         {m.text}
-                        {m.via === "wispr" && <div className="text-[10px] opacity-75 mt-0.5">✨ Wispr Flow</div>}
+                        {m.via === "dictated" && <div className="text-[10px] opacity-75 mt-0.5">✨ {COPY.dictated[lang]}</div>}
                       </div>
                     </div>
                   ))}
@@ -359,13 +372,13 @@ export default function Home() {
                   <div className="flex items-center gap-3">
                     <button onClick={micClick} aria-label={COPY.tapMic[lang]} disabled={!voice.canListen}
                       className={`relative shrink-0 w-16 h-16 rounded-full grid place-items-center text-white shadow-lg transition disabled:opacity-40
-                        ${voice.state === "listening" ? "bg-rose-500 scale-110" : voice.state === "speaking" ? "bg-emerald-500" : voice.state === "transcribing" ? "bg-violet-500" : "bg-gradient-to-br from-orange-500 to-indigo-600 hover:scale-105"}`}>
-                      {voice.state === "listening" && <span className="absolute inset-0 rounded-full bg-rose-400 animate-ping opacity-50" style={{ transform: `scale(${1 + voice.level * 6})` }} />}
-                      {voice.state === "listening" ? <Square className="w-6 h-6 relative" /> : voice.state === "transcribing" ? <Loader2 className="w-7 h-7 animate-spin" /> : <Mic className="w-7 h-7" />}
+                        ${voice.state === "listening" ? "bg-rose-500 scale-110" : voice.state === "speaking" ? "bg-emerald-500" : "bg-gradient-to-br from-orange-500 to-indigo-600 hover:scale-105"}`}>
+                      {voice.state === "listening" && <span className="absolute inset-0 rounded-full bg-rose-400 animate-ping opacity-50" />}
+                      {voice.state === "listening" ? <Square className="w-6 h-6 relative" /> : <Mic className="w-7 h-7" />}
                     </button>
                     <div className="flex-1 min-w-0">
                       <div className="font-semibold text-sm">
-                        {voice.state === "listening" ? COPY.listening[lang] : voice.state === "speaking" ? COPY.speaking[lang] : voice.state === "transcribing" ? COPY.transcribing[lang] : COPY.tapMic[lang]}
+                        {voice.state === "listening" ? COPY.listening[lang] : voice.state === "speaking" ? COPY.speaking[lang] : COPY.tapMic[lang]}
                       </div>
                       <label className="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5 cursor-pointer select-none">
                         <input type="checkbox" checked={handsFree} onChange={(e) => setHandsFree(e.target.checked)} /> {COPY.handsFree[lang]}
@@ -374,17 +387,17 @@ export default function Home() {
                     <button onClick={() => restart(false)} title={COPY.newCheck[lang]} className="p-2 rounded-lg border bg-white hover:bg-slate-100"><RotateCcw className="w-4 h-4" /></button>
                   </div>
                   <div className="flex gap-2 mt-3">
-                    <textarea ref={inputRef} value={text} onChange={(e) => setText(e.target.value)} rows={2}
+                    <textarea ref={inputRef} value={text} onChange={(e) => onTextChange(e.target.value)} rows={2}
                       onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendText(); } }}
                       placeholder={COPY.typeHere[lang]} data-testid="wispr-input"
                       className="flex-1 px-3 py-2 rounded-xl border bg-white text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-300" />
-                    <button onClick={sendText} disabled={!text.trim()} className="px-3 rounded-xl bg-indigo-600 text-white disabled:opacity-40"><Send className="w-4 h-4" /></button>
+                    <button onClick={() => sendText()} disabled={!text.trim()} className="px-3 rounded-xl bg-indigo-600 text-white disabled:opacity-40"><Send className="w-4 h-4" /></button>
                   </div>
                   <div className="flex flex-wrap gap-1.5 mt-2 text-[10px] text-slate-500">
                     {!voice.canListen && <span className="text-rose-600">{COPY.noMic[lang]}</span>}
                     {!voice.hasVoiceFor(lang) && <span className="text-amber-700">{COPY.noVoice[lang]}</span>}
                     {voice.hasVoiceFor(lang) && !voice.hasBrowserVoice(lang) && <span>🔊 offline voice</span>}
-                    {status && <span className="inline-flex items-center gap-1"><Sparkles className="w-3 h-3" />{status.stt === "wispr" ? "Wispr Flow STT" : "Browser STT"} · {status.understanding === "rules" ? "offline parser" : "AI + parser"}</span>}
+                    {status && <span className="inline-flex items-center gap-1"><Sparkles className="w-3 h-3" />{status.understanding === "rules" ? "No API keys · offline parser" : "AI + offline parser"}</span>}
                   </div>
                 </div>
               </div>

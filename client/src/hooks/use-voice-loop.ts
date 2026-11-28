@@ -1,30 +1,25 @@
 // client/src/hooks/use-voice-loop.ts
 // Promise-based speak() / listen() so a conversation reads like a script:
 //   await speak(question); const answer = await listen();
-// listen() uses Wispr Flow (server-side key) when configured, else the browser's Web Speech API.
+// Listening uses the browser's built-in Web Speech API (no keys). Speaking uses the browser's own
+// voices, or the server's offline eSpeak NG voice when the browser has none for that language.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { bcp47, type Lang } from "@shared/i18n";
-import { recordAnswer, type Recording } from "@/lib/wav-recorder";
 
-export type VoiceState = "idle" | "speaking" | "listening" | "transcribing";
-export type SttEngine = "browser" | "wispr";
+export type VoiceState = "idle" | "speaking" | "listening";
 
 /** serverTts: the server can speak (eSpeak NG) for languages the browser has no voice for. */
-export function useVoiceLoop(lang: Lang, engine: SttEngine = "browser", serverTts = false) {
+export function useVoiceLoop(lang: Lang, serverTts = false) {
   const [state, setState] = useState<VoiceState>("idle");
   const [interim, setInterim] = useState("");
-  const [level, setLevel] = useState(0);
   const [voices, setVoices] = useState<SpeechSynthesisVoice[]>([]);
-  const [lastEngine, setLastEngine] = useState<SttEngine | null>(null);
   const recRef = useRef<any>(null);
-  const wavRef = useRef<Recording | null>(null);
   const cancelled = useRef(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const SR = typeof window !== "undefined" ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition : null;
-  const canRecord = typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);
-  const canListen = Boolean(SR) || (engine === "wispr" && canRecord);
+  const canListen = Boolean(SR);
   const canSpeak = typeof window !== "undefined" && "speechSynthesis" in window;
 
   useEffect(() => {
@@ -60,8 +55,7 @@ export function useVoiceLoop(lang: Lang, engine: SttEngine = "browser", serverTt
 
   const speak = useCallback((text: string, l: Lang = lang): Promise<void> => new Promise((resolve) => {
     if (!text) return resolve();
-    if (!canSpeak) { if (serverTts) speakServer(text, l).then(resolve); else resolve(); return; }
-    const voice = pickVoice(l);
+    const voice = canSpeak ? pickVoice(l) : undefined;
     // never read Tamil with an English voice: use the server voice, or show text only
     if (!voice) { if (serverTts) speakServer(text, l).then(resolve); else resolve(); return; }
     window.speechSynthesis.cancel();
@@ -75,7 +69,8 @@ export function useVoiceLoop(lang: Lang, engine: SttEngine = "browser", serverTt
     setTimeout(finish, Math.min(25000, 1500 + text.length * 85)); // some engines never fire onend
   }), [canSpeak, lang, pickVoice, serverTts, speakServer]);
 
-  const listenBrowser = useCallback((l: Lang): Promise<string | null> => new Promise((resolve) => {
+  /** Resolves with the transcript; "" on silence; null if cancelled by stop(). */
+  const listen = useCallback((l: Lang = lang): Promise<string | null> => new Promise((resolve) => {
     if (!SR) return resolve("");
     cancelled.current = false;
     const rec = new SR();
@@ -94,56 +89,24 @@ export function useVoiceLoop(lang: Lang, engine: SttEngine = "browser", serverTt
       recRef.current = null; setState("idle"); setInterim("");
       resolve(cancelled.current ? null : finalText.trim());
     };
-    setInterim(""); setState("listening"); setLastEngine("browser");
+    setInterim(""); setState("listening");
     try { rec.start(); } catch { setState("idle"); resolve(""); }
-  }), [SR]);
-
-  const listenWispr = useCallback(async (l: Lang): Promise<string | null> => {
-    cancelled.current = false;
-    setState("listening"); setInterim(""); setLastEngine("wispr");
-    const rec = recordAnswer({ onLevel: setLevel });
-    wavRef.current = rec;
-    const audio = await rec.promise;
-    wavRef.current = null; setLevel(0);
-    if (cancelled.current) { setState("idle"); return null; }
-    if (!audio) { setState("idle"); return ""; }
-    setState("transcribing");
-    try {
-      const r = await fetch("/api/transcribe", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ audio, lang: l }),
-      });
-      const data = await r.json();
-      if (!r.ok) throw new Error(data?.message);
-      return String(data.text || "");
-    } catch {
-      setState("idle");
-      return SR ? listenBrowser(l) : ""; // Wispr down → browser, never leave the citizen stuck
-    } finally {
-      setState((s) => (s === "transcribing" ? "idle" : s));
-    }
-  }, [SR, listenBrowser]);
-
-  /** Resolves with the transcript; "" on silence; null if cancelled by stop(). */
-  const listen = useCallback((l: Lang = lang) =>
-    engine === "wispr" && canRecord ? listenWispr(l) : listenBrowser(l), [engine, canRecord, lang, listenWispr, listenBrowser]);
+  }), [SR, lang]);
 
   const stop = useCallback(() => {
     cancelled.current = true;
     if (canSpeak) window.speechSynthesis.cancel();
     if (audioRef.current) { audioRef.current.pause(); audioRef.current = null; }
     try { recRef.current?.abort(); } catch { /* noop */ }
-    wavRef.current?.cancel();
     setState("idle"); setInterim("");
   }, [canSpeak]);
 
   /** End listening now but keep what was heard. */
   const finish = useCallback(() => {
     try { recRef.current?.stop(); } catch { /* noop */ }
-    wavRef.current?.stop();
   }, []);
 
   useEffect(() => () => stop(), [stop]);
 
-  return { state, interim, level, speak, listen, stop, finish, canListen, canSpeak, hasVoiceFor, hasBrowserVoice, engine, lastEngine };
+  return { state, interim, speak, listen, stop, finish, canListen, canSpeak, hasVoiceFor, hasBrowserVoice };
 }
