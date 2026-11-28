@@ -6,6 +6,8 @@ scheme your family can get and prepares the application pack.
 Scaler × Wispr Flow · *India Runs on Voice / Build for Bharat* · Track: **Public infrastructure and civic services**
 Read the full problem statement in [PROBLEM_STATEMENT.md](PROBLEM_STATEMENT.md).
 
+**🌐 Live demo: https://voicesathi-fls5.onrender.com** (free hosting: the first load after a quiet spell takes ~50 s to wake up)
+
 ---
 
 ## ▶️ Run it (one command, no keys)
