@@ -25,7 +25,7 @@ import {
 } from "@shared/voice-parser";
 
 // ---------------- config ----------------
-const env = (k: string, d = "") => (process.env[k] ?? d).trim();
+const env = (k: string, d = "") => (process.env[k] || "").trim() || d;   // empty value = use the default
 // Optional AI understanding. GROQ_API_KEY alone is enough (fast, free tier); any other OpenAI-compatible
 // provider works via LLM_API_KEY + LLM_BASE_URL + LLM_MODEL. Without a key the offline parser does everything.
 const GROQ_API_KEY = env("GROQ_API_KEY");

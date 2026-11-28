@@ -19,6 +19,8 @@ docker compose up --build
 Open **http://localhost:3000** and press the big mic.
 
 - Starts and runs the whole flow **without any API keys** and **without a `.env` file**.
+- Optional AI understanding: create a `.env` file with `GROQ_API_KEY=your_key` (free at console.groq.com), then run the same command.
+- Optional natural voices for bn/mr/ta/te/kn: `docker compose --profile voice up --build`
 - For voice input, use **Chrome or Edge** (desktop or Android). Android Chrome has voices for all 7 languages.
 - Without Docker: `npm install && npm run dev` → http://localhost:5000
 - Tests: `npm test` (318 checks: every answer type in all 7 languages, translations of all 113 schemes, eligibility rules)
