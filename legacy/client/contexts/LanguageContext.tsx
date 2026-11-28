@@ -1,23 +1,24 @@
 // client/src/contexts/LanguageContext.tsx
 
 import { createContext, useState, useContext, ReactNode, useEffect } from 'react'; // Added useEffect
+import type { LanguageKey } from '../lib/translations';
 
 interface LanguageContextType {
-  language: string;
-  setLanguage: (language: string) => void;
+  language: LanguageKey;
+  setLanguage: (language: LanguageKey) => void;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguage] = useState('en');
+  const [language, setLanguage] = useState<LanguageKey>('en');
 
   // --- NEW LOGGING: Confirm internal state of LanguageProvider ---
   useEffect(() => {
     console.log("LANGUAGE_PROVIDER_INTERNAL_STATE: Current language:", language);
   }, [language]); // This useEffect will log whenever the internal 'language' state changes
 
-  const setLanguageAndLog = (lang: string) => {
+  const setLanguageAndLog = (lang: LanguageKey) => {
     console.log("LANGUAGE_CONTEXT: Attempting to set language to:", lang);
     setLanguage(lang);
     // Note: The console.log right after setLanguage(lang) won't show the *new* state immediately

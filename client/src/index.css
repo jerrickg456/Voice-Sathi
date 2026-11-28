@@ -152,3 +152,15 @@
     opacity: 0;
   }
 }
+
+/* VoiceSathi: Indic-script friendly font stack */
+body {
+  font-family: "Noto Sans", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Kannada", system-ui, sans-serif;
+}
+@media print {
+  body { background: #fff !important; }
+  header, footer { display: none !important; }
+  @page { margin: 12mm; }
+}
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

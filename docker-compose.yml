@@ -1,0 +1,25 @@
+# One command:  docker compose up --build   →   http://localhost:3000
+# Runs with NO keys. Optional keys are read from a .env file if you create one (see .env.example).
+services:
+  voicesathi:
+    build: .
+    image: voicesathi:latest
+    container_name: voicesathi
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      HOST: 0.0.0.0
+      PORT: 3000
+      DATA_DIR: /app/data
+      WISPR_API_KEY: ${WISPR_API_KEY:-}
+      WISPR_API_URL: ${WISPR_API_URL:-https://platform-api.wisprflow.ai/api/v1/dash/api}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_BASE_URL: ${LLM_BASE_URL:-https://integrate.api.nvidia.com/v1}
+      LLM_MODEL: ${LLM_MODEL:-meta/llama-3.1-8b-instruct}
+    volumes:
+      - voicesathi-data:/app/data
+    restart: unless-stopped
+
+volumes:
+  voicesathi-data:

@@ -3,7 +3,7 @@ import { registerRoutes } from "./routes";
 import { setupVite, serveStatic, log } from "./vite";
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "35mb" })); // room for base64 audio sent to /api/voice/transcribe
 app.use(express.urlencoded({ extended: false }));
 
 app.use((req, res, next) => {
@@ -62,8 +62,9 @@ app.use((req, res, next) => {
   // It is the only port that is not firewalled.
   const port = parseInt(process.env.PORT || '5000', 10);
   
-  // Use localhost for development to avoid Windows socket issues
-  server.listen(port, 'localhost', () => {
-    log(`serving on localhost:${port}`);
+  // HOST=0.0.0.0 inside Docker so the mapped port is reachable; localhost by default on Windows.
+  const host = process.env.HOST || 'localhost';
+  server.listen(port, host, () => {
+    log(`serving on http://${host}:${port}`);
   });
 })();

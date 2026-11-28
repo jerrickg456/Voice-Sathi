@@ -1,20 +1,64 @@
-import { useParams, Link } from "wouter";
+import { useParams, Link, useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ExternalLink, Download, Gift, UserCheck, FileText, ClipboardList, Globe, Phone } from "lucide-react";
+import { ArrowLeft, ExternalLink, Download, Gift, UserCheck, FileText, ClipboardList, Globe, Phone, BookmarkIcon, BookmarkCheck, PlayCircle, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import type { Scheme } from "@shared/schema";
-import { useLanguage } from "@/contexts/LanguageContext"; // Import the useLanguage hook
-import { translations } from "@/lib/translations"; // Import translations for static text
+import { useLanguage } from "@/contexts/LanguageContext";
+import { translations } from "@/lib/translations";
+import { useAuth } from "@/contexts/AuthContext";
+import { useBookmarks } from "@/contexts/BookmarkContext";
+import { useApplications } from "@/contexts/ApplicationContext";
+import { toast } from "@/components/ui/use-toast";
 
 // Define a type for our language keys for type safety
 type LanguageKey = keyof Scheme['title'];
 
 export default function SchemeDetail() {
   const { id } = useParams();
-  const { language: selectedLanguage } = useLanguage(); // Get language from global context
-  const t = translations[selectedLanguage] || translations.en; // Get translations for static text
+  const [, setLocation] = useLocation();
+  const { language: selectedLanguage } = useLanguage();
+  const { isAuthenticated } = useAuth();
+  const { isBookmarked, addBookmark, removeBookmark } = useBookmarks();
+  const { addApplication, getApplicationByScheme } = useApplications();
+  const t = translations[selectedLanguage] || translations.en;
+
+  const existingApplication = id ? getApplicationByScheme(id) : undefined;
+  const bookmarked = id ? isBookmarked(id) : false;
+
+  const handleBookmark = () => {
+    if (!isAuthenticated) {
+      toast({ title: "Login Required", description: "Please login to save schemes", variant: "destructive" });
+      setLocation('/login');
+      return;
+    }
+    if (id) {
+      if (bookmarked) {
+        removeBookmark(id);
+        toast({ title: "Removed", description: "Scheme removed from saved list" });
+      } else {
+        addBookmark(id);
+        toast({ title: "Saved!", description: "Scheme added to your saved list" });
+      }
+    }
+  };
+
+  const handleApply = (schemeName: string) => {
+    if (!isAuthenticated) {
+      toast({ title: "Login Required", description: "Please login to apply for schemes", variant: "destructive" });
+      setLocation('/login');
+      return;
+    }
+    if (id && !existingApplication) {
+      const application = addApplication(id, schemeName);
+      toast({ 
+        title: "Application Started!", 
+        description: `Tracking ID: ${application.trackingId}. Go to Dashboard to complete.`
+      });
+      setLocation('/dashboard');
+    }
+  };
 
   const { data: scheme, isLoading, error } = useQuery<Scheme>({
     queryKey: ['scheme', id],
@@ -193,15 +237,55 @@ export default function SchemeDetail() {
           </div>
           
           <div className="flex flex-col sm:flex-row gap-4">
-            <Button className="flex-1 bg-gov-blue hover:bg-blue-600 text-white py-4">
-              <ExternalLink className="w-5 h-5 mr-2" />
-              {t.applyOnline || "Apply Online"} {/* Use translation */}
-            </Button>
-            <Button variant="outline" className="flex-1 py-4">
-              <Download className="w-5 h-5 mr-2" />
-              {t.downloadForm || "Download Form"} {/* Use translation */}
+            {existingApplication ? (
+              <Button 
+                className="flex-1 bg-green-600 hover:bg-green-700 text-white py-4"
+                onClick={() => setLocation('/dashboard')}
+              >
+                <CheckCircle2 className="w-5 h-5 mr-2" />
+                Application Started - View in Dashboard
+              </Button>
+            ) : (
+              <Button 
+                className="flex-1 bg-gov-blue hover:bg-blue-600 text-white py-4"
+                onClick={() => handleApply(title)}
+              >
+                <PlayCircle className="w-5 h-5 mr-2" />
+                {t.applyOnline || "Apply Now"}
+              </Button>
+            )}
+            <Button 
+              variant={bookmarked ? "default" : "outline"}
+              className={`flex-1 py-4 ${bookmarked ? 'bg-gov-orange hover:bg-orange-600 text-white' : ''}`}
+              onClick={handleBookmark}
+            >
+              {bookmarked ? (
+                <>
+                  <BookmarkCheck className="w-5 h-5 mr-2" />
+                  Saved
+                </>
+              ) : (
+                <>
+                  <BookmarkIcon className="w-5 h-5 mr-2" />
+                  Save Scheme
+                </>
+              )}
             </Button>
           </div>
+
+          {scheme.officialWebsite && (
+            <div className="text-center">
+              <a 
+                href={scheme.officialWebsite} 
+                target="_blank" 
+                rel="noopener noreferrer"
+                className="text-gov-blue hover:underline flex items-center justify-center"
+              >
+                <ExternalLink className="w-4 h-4 mr-2" />
+                Visit Official Website
+              </a>
+            </div>
+          )}
         </div>
       </div>
     </div>

@@ -1,0 +1,13 @@
+node_modules
+dist
+data
+.git
+.env
+.env.*
+!.env.example
+legacy
+attached_assets
+images
+*.pptx
+*.zip
+*.log
