@@ -20,7 +20,7 @@ import { ResultsView, shareText, headline } from "@/components/results-view";
 
 type Stage = "welcome" | "interview" | "review" | "results";
 type Msg = { who: "bot" | "user"; text: string; via?: "voice" | "dictated" | "typed" };
-type Status = { understanding: string; serverTts?: boolean; notes: string[] };
+type Status = { understanding: string; serverTts?: boolean; neuralVoices?: string[]; notes: string[] };
 type CaseRes = { ref: string; report: EntitlementReport; createdAt: string };
 
 const spell = (ref: string) => ref.replace(/-/g, " ").split("").join(" ").replace(/\s+/g, " ");
@@ -63,6 +63,14 @@ export default function HomePage() {
   const chatEnd = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const L = (k: keyof typeof COPY) => COPY[k][S.current.lang];
+
+  // When this language will use the server voice, warm its cache with the fixed lines (welcome + questions).
+  useEffect(() => {
+    if (!status?.serverTts) return;
+    const t = setTimeout(() => voice.prefetch([COPY.welcome[lang], ...activeFields({}).map((f) => f.question[lang]), COPY.review[lang], COPY.askMore[lang]], lang), 800);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lang, status?.serverTts, voice.hasBrowserVoice(lang)]);
 
   // Scroll only the chat box, never the page (the page may be showing results).
   useEffect(() => {
@@ -392,7 +400,7 @@ export default function HomePage() {
             {stage === "welcome" && <span>✨ {COPY.sayAll[lang]}</span>}
             {!voice.canListen && <span className="text-red-600">{COPY.noMic[lang]}</span>}
             {!voice.hasVoiceFor(lang) && <span className="text-amber-700">{COPY.noVoice[lang]}</span>}
-            {usingServerVoice && <span>🔊 offline voice{!isEdge && <> · <a className="underline text-blue-700" href={`microsoft-edge:${typeof window !== "undefined" ? window.location.href : ""}`}>{COPY.edgeVoice[lang]}</a></>}</span>}
+            {usingServerVoice && <span>🔊 {status?.neuralVoices?.includes(lang) ? "natural offline voice (MMS)" : "offline voice"}{!isEdge && !status?.neuralVoices?.includes(lang) && <> · <a className="underline text-blue-700" href={`microsoft-edge:${typeof window !== "undefined" ? window.location.href : ""}`}>{COPY.edgeVoice[lang]}</a></>}</span>}
             {status && <span className="inline-flex items-center gap-1"><Sparkles className="w-3 h-3" />{status.understanding === "rules" ? "No API keys · offline parser" : "AI + offline parser"}</span>}
           </div>
         </section>

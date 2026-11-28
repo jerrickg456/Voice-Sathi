@@ -1,0 +1,8 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch
+transformers>=4.40
+scipy
+numpy
+num2words
+fastapi
+uvicorn[standard]

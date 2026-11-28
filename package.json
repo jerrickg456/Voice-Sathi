@@ -9,6 +9,7 @@
     "start": "cross-env NODE_ENV=production node dist/index.js",
     "check": "tsc",
     "test": "tsx scripts/test-parser.ts",
+    "voice": "node scripts/start-voice.mjs",
     "db:push": "drizzle-kit push"
   },
   "dependencies": {

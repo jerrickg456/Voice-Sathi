@@ -14,6 +14,12 @@ The microphone only works over **HTTPS** (or on localhost), so use a host that p
 Notes: the free plan sleeps after 15 minutes idle, so the first visit after that takes about 50 seconds. Open the
 link a minute before your demo. Saved cases reset on redeploy on the free plan, which is fine for a prototype.
 
+### Natural voices on the live site (optional, free)
+Render's free plan cannot hold the voice models. Deploy `tts-service/` as a free **Hugging Face Docker Space**
+(CPU basic): create a Space, choose Docker, upload the folder's files, and wait for the build. Then set
+`NEURAL_TTS_URL=https://<you>-<space>.hf.space` in Render's Environment. Without it, the live site uses Edge or
+Android voices, or eSpeak NG.
+
 ## Option B: Railway / Fly.io / any Docker host
 
 - **Railway:** New Project → Deploy from GitHub repo. It detects the `Dockerfile`. Add variables in Settings.
@@ -36,6 +42,7 @@ npm install && npm run dev       # http://localhost:5000
 | `HOST` | `0.0.0.0` in Docker | Bind address |
 | `DATA_DIR` | `./data` | Where `cases.json` (saved packs) is written |
 | `ESPEAK_BIN` | `espeak-ng` | Offline voice binary (installed in the Docker image) |
+| `NEURAL_TTS_URL` | `http://127.0.0.1:5050` | Neural voice service for bn/mr/ta/te/kn (see `tts-service/README.md`) |
 | `LLM_API_KEY` | none | Turns on AI understanding (any OpenAI-compatible API) |
 | `LLM_BASE_URL` | NVIDIA NIM | e.g. `https://api.openai.com/v1`, `https://api.groq.com/openai/v1` |
 | `LLM_MODEL` | `meta/llama-3.1-8b-instruct` | Model name for that provider |

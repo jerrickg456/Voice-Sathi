@@ -12,11 +12,22 @@ services:
       HOST: 0.0.0.0
       PORT: 3000
       DATA_DIR: /app/data
+      # Natural voices for bn/mr/ta/te/kn when the optional "voice" profile is running (falls back to eSpeak NG)
+      NEURAL_TTS_URL: ${NEURAL_TTS_URL:-http://tts:5050}
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_BASE_URL: ${LLM_BASE_URL:-https://integrate.api.nvidia.com/v1}
       LLM_MODEL: ${LLM_MODEL:-meta/llama-3.1-8b-instruct}
     volumes:
       - voicesathi-data:/app/data
+    restart: unless-stopped
+
+  # Optional neural voice service (Meta MMS-TTS, CPU, no keys). Start with:
+  #   docker compose --profile voice up --build
+  tts:
+    profiles: ["voice"]
+    build: ./tts-service
+    image: voicesathi-tts:latest
+    container_name: voicesathi-tts
     restart: unless-stopped
 
 volumes:

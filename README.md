@@ -54,6 +54,18 @@ Voice commands work at any step: *repeat / dobara*, *back / peeche*, *help / mad
   Mahtari Vandan, plus schemes in Delhi, Punjab, Kerala, Gujarat, Rajasthan, UP, Bihar and Haryana.
 - Amounts are as last announced and change often. Every card links to the official portal and helpline.
 
+## 🔊 Natural voices in every language, no keys
+
+| Language | Voice |
+|---|---|
+| Hindi, English | The browser's own voices (Chrome and Edge) |
+| Bengali, Marathi, Tamil, Telugu, Kannada | The browser voice if it has one (Edge and Android do). Otherwise the **neural voice service** (`tts-service/`, Meta MMS-TTS, free and offline) with numbers and ₹ read as words. If that is not running, **eSpeak NG** (robotic, but never silent). |
+
+- Locally: run `npm run voice` in a second terminal (first run downloads the models).
+- Docker: `docker compose --profile voice up --build`.
+- Long answers are spoken sentence by sentence while the next sentence is fetched, and fixed questions are
+  pre-fetched when a language is chosen, so speech starts in about a second.
+
 ## ✨ Built for Wispr Flow dictation
 
 Wispr Flow types speech into whatever text box is focused, so VoiceSathi is designed around that:
@@ -111,6 +123,7 @@ shared/  i18n.ts · profile.ts (interview) · catalog.ts (113-scheme engine) · 
 | Dependency | Cost | If it becomes costly or goes down |
 |---|---|---|
 | Browser speech (speech-to-text and text-to-speech) | Free | Typing and Wispr dictation still work |
+| Neural voice service (Meta MMS-TTS) | Free, open weights, runs on our server | Falls back to eSpeak NG |
 | eSpeak NG offline voice | Free, open source, in the Docker image | Text stays on screen |
 | LLM (optional) | Per token | Automatic fallback to the offline parser |
 | Parser and eligibility engine | Free (our code) | Not applicable |

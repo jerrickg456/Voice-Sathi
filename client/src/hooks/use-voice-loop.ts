@@ -9,6 +9,18 @@ import { bcp47, type Lang } from "@shared/i18n";
 
 export type VoiceState = "idle" | "speaking" | "listening";
 
+const ttsUrl = (l: Lang, s: string) => `/api/tts?lang=${l}&text=${encodeURIComponent(s.slice(0, 1200))}`;
+
+/** Split on sentence ends (incl. the Devanagari danda); merge very short pieces into the previous one. */
+export function splitSentences(text: string): string[] {
+  const parts = text.split(/(?<=[।.!?])\s+/).map((x) => x.trim()).filter(Boolean);
+  const out: string[] = [];
+  for (const p of parts) {
+    if (out.length && p.length < 12) out[out.length - 1] += " " + p; else out.push(p);
+  }
+  return out;
+}
+
 /** serverTts: the server can speak (eSpeak NG) for languages the browser has no voice for. */
 export function useVoiceLoop(lang: Lang, serverTts = false) {
   const [state, setState] = useState<VoiceState>("idle");
@@ -41,17 +53,48 @@ export function useVoiceLoop(lang: Lang, serverTts = false) {
   const hasBrowserVoice = useCallback((l: Lang) => Boolean(pickVoice(l)), [pickVoice]);
   const hasVoiceFor = useCallback((l: Lang) => Boolean(pickVoice(l)) || serverTts, [pickVoice, serverTts]);
 
-  /** Play server-generated speech (offline eSpeak NG) and resolve when it ends. */
-  const speakServer = useCallback((text: string, l: Lang): Promise<void> => new Promise((resolve) => {
-    const a = new Audio(`/api/tts?lang=${l}&text=${encodeURIComponent(text.slice(0, 1200))}`);
-    audioRef.current = a;
-    let done = false;
-    const finish = () => { if (!done) { done = true; audioRef.current = null; setState("idle"); resolve(); } };
-    a.onended = finish; a.onerror = finish;
+  /**
+   * Play server-generated speech (neural MMS voice, or eSpeak NG) sentence by sentence:
+   * the next sentence is fetched while the current one plays, so speech starts in ~1 s.
+   */
+  const speakServer = useCallback(async (text: string, l: Lang): Promise<void> => {
+    const sentences = splitSentences(text);
+    if (!sentences.length) return;
+    cancelled.current = false;
     setState("speaking");
-    a.play().catch(finish);
-    setTimeout(finish, Math.min(40000, 3000 + text.length * 110));
-  }), []);
+    const fetchClip = (s: string) => fetch(ttsUrl(l, s)).then((r) => (r.ok ? r.blob() : null)).catch(() => null);
+    let next = fetchClip(sentences[0]);
+    for (let i = 0; i < sentences.length; i++) {
+      const blob = await next;
+      if (i + 1 < sentences.length) next = fetchClip(sentences[i + 1]);
+      if (cancelled.current) break;
+      if (!blob) continue;
+      await new Promise<void>((resolve) => {
+        const url = URL.createObjectURL(blob);
+        const a = new Audio(url);
+        audioRef.current = a;
+        let done = false;
+        const finish = () => { if (!done) { done = true; URL.revokeObjectURL(url); resolve(); } };
+        a.onended = finish; a.onerror = finish; a.onpause = finish;
+        a.play().catch(finish);
+        setTimeout(finish, 30000);
+      });
+    }
+    audioRef.current = null;
+    setState("idle");
+  }, []);
+
+  /** Warm the server voice cache for lines we know will be spoken (questions etc.). */
+  const prefetch = useCallback((lines: string[], l: Lang) => {
+    if (!serverTts || pickVoice(l)) return;
+    let i = 0;
+    const work = () => {
+      const s = lines[i++];
+      if (!s) return;
+      Promise.all(splitSentences(s).map((x) => fetch(ttsUrl(l, x)).catch(() => null))).finally(work);
+    };
+    work(); // one line at a time so it never competes hard with live speech
+  }, [serverTts, pickVoice]);
 
   const speak = useCallback((text: string, l: Lang = lang): Promise<void> => new Promise((resolve) => {
     if (!text) return resolve();
@@ -108,5 +151,5 @@ export function useVoiceLoop(lang: Lang, serverTts = false) {
 
   useEffect(() => () => stop(), [stop]);
 
-  return { state, interim, speak, listen, stop, finish, canListen, canSpeak, hasVoiceFor, hasBrowserVoice };
+  return { state, interim, speak, listen, stop, finish, canListen, canSpeak, hasVoiceFor, hasBrowserVoice, prefetch };
 }

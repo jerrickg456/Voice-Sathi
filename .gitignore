@@ -7,3 +7,5 @@ vite.config.ts.*
 .env
 .env.local
 data
+tts-service/.venv
+__pycache__

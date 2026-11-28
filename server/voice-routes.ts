@@ -18,7 +18,7 @@ import { LANG_CODES, type Lang } from "@shared/i18n";
 import { PROFILE_FIELDS, activeFields, type Profile } from "@shared/profile";
 import { type EntitlementReport } from "@shared/schemes";
 import { evaluate } from "@shared/catalog";
-import { espeakAvailable } from "./tts";
+import { serverVoiceAvailable, neuralLanguages } from "./tts";
 import {
   parseField, extractMany, detectCommand, detectScheme, detectFieldMention, parseYesNo, normalise,
   type FieldValue,
@@ -136,7 +136,8 @@ export function registerVoiceRoutes(app: Express) {
   app.get("/api/status", (_req, res) => {
     res.json({
       understanding: LLM_API_KEY ? "llm+rules" : "rules",
-      serverTts: espeakAvailable,
+      serverTts: serverVoiceAvailable(),
+      neuralVoices: neuralLanguages(),
       llmModel: LLM_API_KEY ? LLM_MODEL : null,
       notes: [
         LLM_API_KEY ? `AI understanding: ${LLM_MODEL} (offline parser as fallback)` : "AI key not set – built-in offline parser in use",
