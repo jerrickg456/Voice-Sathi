@@ -8,14 +8,18 @@ import { z } from "zod";
 import { LANG_CODES, type Lang } from "@shared/i18n";
 
 const ESPEAK_VOICE: Record<Lang, string> = { hi: "hi", en: "en-gb", bn: "bn", mr: "mr", ta: "ta", te: "te", kn: "kn" };
-const BIN = process.env.ESPEAK_BIN || "espeak-ng";
+// Linux/Docker: on PATH. Windows: the winget / installer default location.
+const CANDIDATES = [process.env.ESPEAK_BIN, "espeak-ng", "C:/Program Files/eSpeak NG/espeak-ng.exe", "C:/Program Files (x86)/eSpeak NG/espeak-ng.exe"].filter(Boolean) as string[];
 
-function detect(): boolean {
-  try {
-    return spawnSync(BIN, ["--version"], { timeout: 3000 }).status === 0;
-  } catch { return false; }
+function detect(): string | null {
+  for (const bin of CANDIDATES) {
+    try { if (spawnSync(bin, ["--version"], { timeout: 3000 }).status === 0) return bin; } catch { /* try next */ }
+  }
+  return null;
 }
-export const espeakAvailable = detect();
+const FOUND = detect();
+const BIN = FOUND ?? "espeak-ng";
+export const espeakAvailable = FOUND !== null;
 
 // Small LRU cache: questions repeat for every citizen, so most requests are cache hits.
 const cache = new Map<string, Buffer>();

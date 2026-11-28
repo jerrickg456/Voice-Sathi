@@ -4,7 +4,12 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Mic, Square, Send, RotateCcw, Printer, Share2, Link2, ShieldCheck, Sparkles, Loader2, Keyboard, Volume2 } from "lucide-react";
+import {
+  Mic, Square, Send, RotateCcw, Printer, Share2, Link2, ShieldCheck, Sparkles, Loader2, Keyboard, Volume2, ClipboardList,
+  User, Users, CalendarDays, MapPin, Home, Briefcase, Sprout, Receipt, IndianRupee, Shield, Landmark, ShoppingBasket,
+  Flame, Baby, Heart, HeartHandshake, Accessibility, Phone,
+} from "lucide-react";
+import logo from "../voice-sathi-logo.png";
 import { LANGS, fmt, inr, type Lang } from "@shared/i18n";
 import { activeFields, displayValue, getField, nextField, SKIPPED_LABEL, type Profile, type ProfileField } from "@shared/profile";
 import { DOCS, WHERE, type EntitlementReport } from "@shared/schemes";
@@ -34,7 +39,7 @@ function initialLang(): Lang {
   return (LANGS.find((l) => l.code === nav)?.code ?? "hi") as Lang;
 }
 
-export default function Home() {
+export default function HomePage() {
   const [lang, setLangState] = useState<Lang>(initialLang);
   const { data: status } = useQuery<Status>({ queryKey: ["/api/status"], queryFn: () => fetch("/api/status").then((r) => r.json()) });
   const voice = useVoiceLoop(lang, Boolean(status?.serverTts));
@@ -49,6 +54,8 @@ export default function Home() {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<CaseRes | null>(null);
   const [highlight, setHighlight] = useState<string | null>(null);
+  const [splash, setSplash] = useState(() => typeof window !== "undefined" && !new URLSearchParams(window.location.search).get("case"));
+  useEffect(() => { if (splash) { const t = setTimeout(() => setSplash(false), 1500); return () => clearTimeout(t); } }, [splash]);
 
   // Mirror of state for async voice loops (closures would otherwise see stale values).
   const S = useRef({ stage, profile, answered, current, lang, handsFree, result, returnToReview: false, fails: 0 });
@@ -110,6 +117,7 @@ export default function Home() {
       setResult(c); S.current.result = c;
       setStage("results"); S.current.stage = "results";
       window.history.replaceState(null, "", `/?case=${c.ref}`);
+      setTimeout(() => document.getElementById("schemes")?.scrollIntoView({ behavior: "smooth", block: "start" }), 300);
       const lang = S.current.lang;
       const parts = [headline(c.report, lang, S.current.profile.name)];
       if (c.report.coverValue) parts.push(fmt(COPY.coverSay[lang], { cover: inr(c.report.coverValue) }));
@@ -278,202 +286,225 @@ export default function Home() {
   const pct = Math.round((done / Math.max(1, fields.length)) * 100);
   const micBusy = voice.state !== "idle";
 
-  // ---------- UI ----------
+  // ---------- UI (classic VoiceSathi look: blue gov header, stacked white cards, orange mic) ----------
+  const usingServerVoice = voice.hasVoiceFor(lang) && !voice.hasBrowserVoice(lang);
+  const isEdge = typeof navigator !== "undefined" && /Edg\//.test(navigator.userAgent);
+
   return (
-    <div className="min-h-screen overflow-x-hidden bg-[radial-gradient(ellipse_at_top,_#fff7ed,_#ffffff_45%,_#eef2ff)] text-slate-900">
-      <header className="sticky top-0 z-20 backdrop-blur bg-white/80 border-b print:hidden">
-        <div className="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center gap-3 justify-between">
-          <button onClick={() => restart(false)} className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-indigo-600 grid place-items-center text-white shadow"><Mic className="w-5 h-5" /></div>
-            <div className="text-left leading-tight">
-              <div className="font-extrabold text-lg tracking-tight">Voice<span className="text-orange-600">Sathi</span></div>
-              <div className="text-[11px] text-slate-500">{COPY.tagline[lang]}</div>
+    <div className="min-h-screen bg-gray-50 text-gray-900 overflow-x-hidden">
+      {splash && <Splash />}
+
+      <header className="bg-blue-600 text-white shadow-lg print:hidden">
+        <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+          <button onClick={() => restart(false)} className="flex items-center gap-3 text-left">
+            <div className="bg-white p-2 rounded-lg shadow"><Mic className="w-6 h-6 text-blue-600" /></div>
+            <div>
+              <div className="text-xl font-bold leading-tight">VoiceSathi</div>
+              <div className="text-blue-100 text-xs md:text-sm">{COPY.govSubtitle[lang]}</div>
             </div>
           </button>
-          <div className="flex gap-1 max-w-full overflow-x-auto no-scrollbar" role="radiogroup" aria-label={COPY.chooseLang[lang]}>
-            {LANGS.map((l) => (
-              <button key={l.code} onClick={() => setLang(l.code)} aria-pressed={lang === l.code}
-                className={`shrink-0 px-2.5 py-1 rounded-full text-sm border transition ${lang === l.code ? "bg-indigo-600 text-white border-indigo-600" : "bg-white hover:border-indigo-300"}`}>
-                {l.native}
-              </button>
-            ))}
-          </div>
+          <div className="hidden md:block text-right text-sm text-blue-100 max-w-xs">{COPY.tagline[lang]}</div>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-4 py-6">
-        {stage === "welcome" ? (
-          <section className="text-center pt-6 md:pt-12 pb-10">
-            <div className="inline-flex items-center gap-2 text-xs font-medium bg-white border rounded-full px-3 py-1 text-slate-600 shadow-sm">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> {COPY.privacy[lang]}
+      <main className="max-w-6xl mx-auto px-4 py-6 space-y-6">
+        {/* ---------- language ---------- */}
+        <section className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 md:p-6 print:hidden">
+          <div className="text-center mb-4">
+            <h2 className="text-lg md:text-xl font-semibold text-gray-900">{COPY.langTitle[lang]}</h2>
+            <p className="text-sm text-gray-600">{COPY.langSub[lang]}</p>
+          </div>
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-3" role="radiogroup" aria-label={COPY.chooseLang[lang]}>
+            {LANGS.map((l) => (
+              <button key={l.code} onClick={() => setLang(l.code)} aria-pressed={lang === l.code}
+                className={`rounded-lg border py-3 px-2 transition shadow-sm ${lang === l.code ? "bg-blue-600 text-white border-blue-600 shadow-md" : "bg-gray-50 text-gray-700 border-gray-200 hover:bg-white hover:border-blue-300"}`}>
+                <div className={`text-xs font-semibold tracking-wider ${lang === l.code ? "text-blue-100" : "text-gray-500"}`}>{l.code === "en" ? "GB" : "IN"}</div>
+                <div className="font-bold text-base mt-1">{l.native}</div>
+                <div className={`text-xs ${lang === l.code ? "text-blue-100" : "text-gray-500"}`}>{l.english}</div>
+              </button>
+            ))}
+          </div>
+        </section>
+
+        {/* ---------- voice card ---------- */}
+        <section className="bg-gradient-to-br from-white to-blue-50 rounded-xl shadow-sm border border-gray-200 p-5 md:p-8 print:hidden">
+          <div className="text-center">
+            <h2 className="text-2xl md:text-3xl font-bold text-gray-900">{COPY.voiceTitle[lang]}</h2>
+            <p className="text-gray-600 mt-2">{COPY.voiceSub[lang]}</p>
+            <div className="inline-flex items-center gap-1.5 text-xs bg-white border border-green-200 text-green-700 rounded-full px-3 py-1 mt-3">
+              <ShieldCheck className="w-3.5 h-3.5" /> {COPY.privacy[lang]}
             </div>
-            <h1 className="mt-5 text-4xl md:text-6xl font-extrabold tracking-tight bg-gradient-to-r from-orange-600 via-rose-600 to-indigo-700 bg-clip-text text-transparent">
-              {COPY.tagline[lang]}
-            </h1>
-            <p className="mt-4 text-lg text-slate-600 max-w-2xl mx-auto">{COPY.sub[lang]}</p>
+            <div>
+              <button onClick={stage === "welcome" ? begin : micClick} aria-label={COPY.tapMic[lang]} data-testid="start"
+                disabled={stage !== "welcome" && !voice.canListen}
+                className={`relative mx-auto mt-6 w-28 h-28 md:w-32 md:h-32 rounded-full grid place-items-center text-white shadow-xl transition disabled:opacity-40
+                  ${voice.state === "listening" ? "bg-red-500 scale-110" : voice.state === "speaking" ? "bg-green-500" : "bg-orange-500 hover:bg-orange-600 hover:scale-105"}`}>
+                {(voice.state === "listening" || stage === "welcome") && <span className={`absolute inset-0 rounded-full animate-ping opacity-40 ${voice.state === "listening" ? "bg-red-400" : "bg-orange-400"}`} />}
+                {voice.state === "listening" ? <Square className="w-10 h-10 relative" /> : <Mic className="w-12 h-12 relative" />}
+              </button>
+            </div>
+            <div className="mt-4 text-gray-700 font-medium">
+              {stage === "welcome" ? COPY.start[lang] : voice.state === "listening" ? COPY.listening[lang] : voice.state === "speaking" ? COPY.speaking[lang] : COPY.tapMic[lang]}
+            </div>
+            {stage !== "welcome" && (
+              <label className="text-xs text-gray-500 inline-flex items-center gap-1.5 mt-1 cursor-pointer select-none">
+                <input type="checkbox" checked={handsFree} onChange={(e) => setHandsFree(e.target.checked)} /> {COPY.handsFree[lang]}
+              </label>
+            )}
+          </div>
 
-            <button onClick={begin} data-testid="start"
-              className="group relative mt-10 mx-auto w-40 h-40 rounded-full bg-gradient-to-br from-orange-500 to-indigo-600 text-white shadow-2xl grid place-items-center hover:scale-105 transition">
-              <span className="absolute inset-0 rounded-full bg-orange-400/40 animate-ping" />
-              <Mic className="w-16 h-16 relative" />
-            </button>
-            <div className="mt-4 font-semibold text-slate-800">{COPY.start[lang]}</div>
-
-            <div className="mt-10 grid sm:grid-cols-3 gap-3 max-w-3xl mx-auto text-left">
-              {[["🗣️", COPY.how1[lang]], ["⚡", fmt(COPY.how2[lang], { n: SCHEMES.length })], ["📄", COPY.how3[lang]]].map(([icon, t], i) => (
-                <div key={i} className="rounded-2xl bg-white border p-4 shadow-sm">
-                  <div className="text-2xl">{icon as string}</div>
-                  <div className="font-semibold mt-1 text-slate-800">{t}</div>
+          {/* conversation */}
+          {messages.length > 0 && (
+            <div className="mt-6 bg-white rounded-lg border border-gray-200 p-4 space-y-2.5 max-h-80 overflow-y-auto text-left">
+              {messages.map((m, i) => (
+                <div key={i} className={`flex ${m.who === "user" ? "justify-end" : "justify-start"}`}>
+                  <div className={`max-w-[85%] rounded-2xl px-3.5 py-2 text-[15px] leading-relaxed ${m.who === "user" ? "bg-blue-600 text-white rounded-br-sm" : "bg-gray-100 text-gray-800 rounded-bl-sm"}`}>
+                    {m.text}
+                    {m.via === "dictated" && <div className="text-[10px] opacity-75 mt-0.5">✨ {COPY.dictated[lang]}</div>}
+                  </div>
                 </div>
               ))}
+              {voice.interim && <div className="flex justify-end"><div className="max-w-[85%] rounded-2xl px-3.5 py-2 bg-blue-100 text-blue-900 italic">{voice.interim}…</div></div>}
+              {busy && <Loader2 className="w-4 h-4 animate-spin text-gray-400" />}
+              <div ref={chatEnd} />
             </div>
-            <div className="mt-8 max-w-2xl mx-auto">
-              <div className="flex gap-2">
-                <div className="relative flex-1">
-                  <Keyboard className="absolute left-3 top-3.5 w-4 h-4 text-slate-400" />
-                  <textarea ref={inputRef} value={text} onChange={(e) => onTextChange(e.target.value)} rows={2}
-                    onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendText(); } }}
-                    placeholder={COPY.typeHere[lang]} data-testid="wispr-input"
-                    className="w-full pl-9 pr-3 py-2.5 rounded-xl border bg-white text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-300" />
-                </div>
-                <button onClick={() => sendText()} disabled={!text.trim()} className="px-4 rounded-xl bg-indigo-600 text-white disabled:opacity-40"><Send className="w-4 h-4" /></button>
-              </div>
-              <p className="text-xs text-slate-500 mt-2">✨ {COPY.sayAll[lang]}</p>
+          )}
+
+          {current && stage === "interview" && (
+            <div data-field={current.id} className="mt-3 px-4 py-2 bg-amber-50 border border-amber-200 rounded-lg text-sm text-amber-900 flex gap-2 text-left">
+              <Volume2 className="w-4 h-4 mt-0.5 shrink-0" />
+              <div><b>{current.question[lang]}</b>{current.hint && <span className="text-amber-700/80"> · “{current.hint[lang]}”</span>}</div>
             </div>
-            <p className="mt-6 text-xs text-slate-400">{COPY.helperMode[lang]}</p>
-          </section>
-        ) : (
-          <div className="grid lg:grid-cols-5 gap-6">
-            {/* ---------- conversation ---------- */}
-            <section className={`lg:col-span-2 min-w-0 print:hidden ${stage === "results" ? "order-2 lg:order-1" : ""}`}>
-              <div className="rounded-3xl border bg-white shadow-sm overflow-hidden flex flex-col lg:sticky lg:top-20" style={{ maxHeight: "calc(100vh - 7rem)" }}>
-                <div className={`flex-1 overflow-y-auto p-4 space-y-2.5 ${stage === "results" ? "min-h-[120px]" : "min-h-[260px]"}`}>
-                  {messages.map((m, i) => (
-                    <div key={i} className={`flex ${m.who === "user" ? "justify-end" : "justify-start"}`}>
-                      <div className={`max-w-[88%] rounded-2xl px-3.5 py-2 text-[15px] leading-relaxed ${m.who === "user" ? "bg-indigo-600 text-white rounded-br-sm" : "bg-slate-100 text-slate-800 rounded-bl-sm"}`}>
-                        {m.text}
-                        {m.via === "dictated" && <div className="text-[10px] opacity-75 mt-0.5">✨ {COPY.dictated[lang]}</div>}
-                      </div>
-                    </div>
-                  ))}
-                  {voice.interim && <div className="flex justify-end"><div className="max-w-[88%] rounded-2xl px-3.5 py-2 bg-indigo-100 text-indigo-900 italic">{voice.interim}…</div></div>}
-                  {busy && <Loader2 className="w-4 h-4 animate-spin text-slate-400" />}
-                  <div ref={chatEnd} />
-                </div>
+          )}
 
-                {current && stage === "interview" && (
-                  <div data-field={current.id} className="px-4 py-2 bg-amber-50 border-t text-sm text-amber-900 flex gap-2">
-                    <Volume2 className="w-4 h-4 mt-0.5 shrink-0" />
-                    <div><b>{current.question[lang]}</b>{current.hint && <span className="text-amber-700/80"> · “{current.hint[lang]}”</span>}</div>
-                  </div>
-                )}
-
-                <div className="border-t bg-slate-50 p-3">
-                  <div className="flex items-center gap-3">
-                    <button onClick={micClick} aria-label={COPY.tapMic[lang]} disabled={!voice.canListen}
-                      className={`relative shrink-0 w-16 h-16 rounded-full grid place-items-center text-white shadow-lg transition disabled:opacity-40
-                        ${voice.state === "listening" ? "bg-rose-500 scale-110" : voice.state === "speaking" ? "bg-emerald-500" : "bg-gradient-to-br from-orange-500 to-indigo-600 hover:scale-105"}`}>
-                      {voice.state === "listening" && <span className="absolute inset-0 rounded-full bg-rose-400 animate-ping opacity-50" />}
-                      {voice.state === "listening" ? <Square className="w-6 h-6 relative" /> : <Mic className="w-7 h-7" />}
-                    </button>
-                    <div className="flex-1 min-w-0">
-                      <div className="font-semibold text-sm">
-                        {voice.state === "listening" ? COPY.listening[lang] : voice.state === "speaking" ? COPY.speaking[lang] : COPY.tapMic[lang]}
-                      </div>
-                      <label className="text-xs text-slate-500 flex items-center gap-1.5 mt-0.5 cursor-pointer select-none">
-                        <input type="checkbox" checked={handsFree} onChange={(e) => setHandsFree(e.target.checked)} /> {COPY.handsFree[lang]}
-                      </label>
-                    </div>
-                    <button onClick={() => restart(false)} title={COPY.newCheck[lang]} className="p-2 rounded-lg border bg-white hover:bg-slate-100"><RotateCcw className="w-4 h-4" /></button>
-                  </div>
-                  <div className="flex gap-2 mt-3">
-                    <textarea ref={inputRef} value={text} onChange={(e) => onTextChange(e.target.value)} rows={2}
-                      onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendText(); } }}
-                      placeholder={COPY.typeHere[lang]} data-testid="wispr-input"
-                      className="flex-1 px-3 py-2 rounded-xl border bg-white text-sm resize-none focus:outline-none focus:ring-2 focus:ring-indigo-300" />
-                    <button onClick={() => sendText()} disabled={!text.trim()} className="px-3 rounded-xl bg-indigo-600 text-white disabled:opacity-40"><Send className="w-4 h-4" /></button>
-                  </div>
-                  <div className="flex flex-wrap gap-1.5 mt-2 text-[10px] text-slate-500">
-                    {!voice.canListen && <span className="text-rose-600">{COPY.noMic[lang]}</span>}
-                    {!voice.hasVoiceFor(lang) && <span className="text-amber-700">{COPY.noVoice[lang]}</span>}
-                    {voice.hasVoiceFor(lang) && !voice.hasBrowserVoice(lang) && <span>🔊 offline voice</span>}
-                    {status && <span className="inline-flex items-center gap-1"><Sparkles className="w-3 h-3" />{status.understanding === "rules" ? "No API keys · offline parser" : "AI + offline parser"}</span>}
-                  </div>
-                </div>
-              </div>
-            </section>
-
-            {/* ---------- profile / results ---------- */}
-            <section className={`lg:col-span-3 min-w-0 space-y-5 ${stage === "results" ? "order-1 lg:order-2" : ""}`}>
-              {stage === "results" && result ? (
-                <>
-                  <div className="rounded-3xl bg-white border shadow-sm p-5">
-                    <div className="flex flex-wrap items-start justify-between gap-3 mb-4">
-                      <div>
-                        <div className="text-xs uppercase tracking-wider text-slate-500">{COPY.caseTitle[lang]}</div>
-                        <h2 className="text-2xl font-extrabold">{profile.name ?? "—"}</h2>
-                        <div className="text-sm text-slate-500">{COPY.ref[lang]}: <span className="font-mono font-bold text-slate-800">{result.ref}</span></div>
-                      </div>
-                      <div className="flex flex-wrap gap-2 print:hidden">
-                        <button onClick={shareNow} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700"><Share2 className="w-4 h-4" />{COPY.share[lang]}</button>
-                        <button onClick={() => window.print()} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border bg-white text-sm hover:bg-slate-50"><Printer className="w-4 h-4" />{COPY.print[lang]}</button>
-                        <button onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/case/${result.ref}`)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl border bg-white text-sm hover:bg-slate-50"><Link2 className="w-4 h-4" />{COPY.copyLink[lang]}</button>
-                      </div>
-                    </div>
-                    <ResultsView report={result.report} lang={lang} highlight={highlight} />
-                  </div>
-                  <ProfileCard profile={profile} answered={answered} lang={lang} current={null} onEdit={editField} pct={100} compact />
-                </>
-              ) : (
-                <ProfileCard profile={profile} answered={answered} lang={lang} current={current} onEdit={editField} pct={pct}
-                  footer={stage === "review" ? (
-                    <button onClick={() => { voice.stop(); evaluateNow(); }} disabled={busy}
-                      className="w-full mt-4 py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold text-lg shadow hover:opacity-95">
-                      ✅ {COPY.findSchemes[lang]}
-                    </button>
-                  ) : null} />
-              )}
-            </section>
+          <div className="mt-4 flex gap-2">
+            <div className="relative flex-1">
+              <Keyboard className="absolute left-3 top-3 w-4 h-4 text-gray-400" />
+              <textarea ref={inputRef} value={text} onChange={(e) => onTextChange(e.target.value)} rows={2}
+                onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); sendText(); } }}
+                placeholder={COPY.typeHere[lang]} data-testid="wispr-input"
+                className="w-full pl-9 pr-3 py-2 rounded-lg border border-gray-300 bg-white text-sm resize-none focus:outline-none focus:ring-2 focus:ring-blue-300" />
+            </div>
+            <button onClick={() => sendText()} disabled={!text.trim()} className="px-4 rounded-lg bg-blue-600 text-white disabled:opacity-40 hover:bg-blue-700"><Send className="w-4 h-4" /></button>
+            {stage !== "welcome" && <button onClick={() => restart(false)} title={COPY.newCheck[lang]} className="px-3 rounded-lg border border-gray-300 bg-white hover:bg-gray-50"><RotateCcw className="w-4 h-4" /></button>}
           </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs text-gray-500">
+            {stage === "welcome" && <span>✨ {COPY.sayAll[lang]}</span>}
+            {!voice.canListen && <span className="text-red-600">{COPY.noMic[lang]}</span>}
+            {!voice.hasVoiceFor(lang) && <span className="text-amber-700">{COPY.noVoice[lang]}</span>}
+            {usingServerVoice && <span>🔊 offline voice{!isEdge && <> · <a className="underline text-blue-700" href={`microsoft-edge:${typeof window !== "undefined" ? window.location.href : ""}`}>{COPY.edgeVoice[lang]}</a></>}</span>}
+            {status && <span className="inline-flex items-center gap-1"><Sparkles className="w-3 h-3" />{status.understanding === "rules" ? "No API keys · offline parser" : "AI + offline parser"}</span>}
+          </div>
+        </section>
+
+        {/* ---------- profile ---------- */}
+        {stage !== "welcome" && (
+          <ProfileCard profile={profile} answered={answered} lang={lang} current={current} onEdit={editField} pct={stage === "results" ? 100 : pct}
+            footer={
+              stage === "review" ? (
+                <button onClick={() => { voice.stop(); evaluateNow(); }} disabled={busy}
+                  className="w-full mt-4 py-3 rounded-lg bg-green-600 hover:bg-green-700 text-white font-bold text-lg shadow">
+                  ✅ {COPY.findSchemes[lang]}
+                </button>
+              ) : stage === "results" ? (
+                <div className="mt-4 bg-white border border-blue-200 rounded-lg px-4 py-3 text-sm text-blue-800">{COPY.basedOn[lang]}</div>
+              ) : null
+            } />
+        )}
+
+        {/* ---------- schemes for you ---------- */}
+        {stage === "results" && result && (
+          <section id="schemes" className="space-y-4">
+            <div className="flex flex-wrap items-end justify-between gap-3">
+              <div className="flex items-center gap-2">
+                <ClipboardList className="w-6 h-6 text-blue-600" />
+                <div>
+                  <h3 className="text-xl font-bold text-gray-900">{COPY.schemesForYou[lang]}</h3>
+                  <div className="text-xs text-gray-500">{profile.name ? `${profile.name} · ` : ""}{COPY.ref[lang]}: <span className="font-mono font-semibold text-gray-800">{result.ref}</span></div>
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2 print:hidden">
+                <button onClick={shareNow} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-green-600 text-white text-sm font-semibold hover:bg-green-700"><Share2 className="w-4 h-4" />{COPY.share[lang]}</button>
+                <button onClick={() => window.print()} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm hover:bg-gray-50"><Printer className="w-4 h-4" />{COPY.print[lang]}</button>
+                <button onClick={() => navigator.clipboard?.writeText(`${window.location.origin}/case/${result.ref}`)} className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-gray-300 bg-white text-sm hover:bg-gray-50"><Link2 className="w-4 h-4" />{COPY.copyLink[lang]}</button>
+              </div>
+            </div>
+            <ResultsView report={result.report} lang={lang} highlight={highlight} />
+          </section>
+        )}
+
+        {stage === "welcome" && (
+          <section className="grid sm:grid-cols-3 gap-4">
+            {[["🗣️", COPY.how1[lang], "bg-orange-500"], ["⚡", fmt(COPY.how2[lang], { n: SCHEMES.length }), "bg-blue-600"], ["📄", COPY.how3[lang], "bg-green-500"]].map(([icon, t, color], i) => (
+              <div key={i} className="bg-white rounded-xl shadow-sm border border-gray-200 p-5 flex items-center gap-4">
+                <div className={`w-12 h-12 rounded-lg ${color} grid place-items-center text-2xl shrink-0`}>{icon}</div>
+                <div className="font-semibold text-gray-800">{t}</div>
+              </div>
+            ))}
+          </section>
         )}
       </main>
-      <footer className="text-center text-xs text-slate-400 pb-6 print:hidden">
-        VoiceSathi · Built for Bharat with Wispr Flow · <a className="underline" href="https://github.com/jerrickg456/Voice-Sathi" target="_blank" rel="noreferrer">GitHub</a>
+      <footer className="text-center text-xs text-gray-400 pb-6 print:hidden">
+        VoiceSathi · {COPY.helperMode[lang]} · <a className="underline" href="https://github.com/jerrickg456/Voice-Sathi" target="_blank" rel="noreferrer">GitHub</a>
       </footer>
     </div>
   );
 }
 
-function ProfileCard({ profile, answered, lang, current, onEdit, pct, footer, compact }: {
+function Splash() {
+  return (
+    <div className="fixed inset-0 z-50 bg-blue-600 flex flex-col items-center justify-center text-white" style={{ animation: "fadeout 0.4s ease-in 1.1s forwards" }}>
+      <img src={logo} alt="VoiceSathi" className="h-24 w-24 mb-5 rounded-2xl" />
+      <h1 className="text-5xl font-bold mb-3">VoiceSathi</h1>
+      <p className="text-xl text-blue-100">Your Voice, Your Services</p>
+      <div className="mt-8 animate-spin rounded-full h-10 w-10 border-t-2 border-b-2 border-white" />
+    </div>
+  );
+}
+
+const FIELD_STYLE: Record<string, { Icon: typeof Mic; color: string }> = {
+  name: { Icon: User, color: "bg-blue-500" }, age: { Icon: CalendarDays, color: "bg-purple-500" }, gender: { Icon: Users, color: "bg-pink-500" },
+  state: { Icon: MapPin, color: "bg-orange-500" }, area: { Icon: Home, color: "bg-amber-500" }, occupation: { Icon: Briefcase, color: "bg-green-500" },
+  landAcres: { Icon: Sprout, color: "bg-lime-600" }, incomeTaxPayer: { Icon: Receipt, color: "bg-slate-500" }, annualIncome: { Icon: IndianRupee, color: "bg-emerald-600" },
+  familyMembers: { Icon: Users, color: "bg-orange-500" }, socialCategory: { Icon: Shield, color: "bg-indigo-500" }, houseType: { Icon: Home, color: "bg-yellow-600" },
+  hasBankAccount: { Icon: Landmark, color: "bg-blue-700" }, hasRationCard: { Icon: ShoppingBasket, color: "bg-red-500" }, hasLpg: { Icon: Flame, color: "bg-orange-600" },
+  pregnant: { Icon: Baby, color: "bg-rose-500" }, girlChildUnder10: { Icon: Heart, color: "bg-pink-600" }, widow: { Icon: HeartHandshake, color: "bg-violet-500" },
+  disability: { Icon: Accessibility, color: "bg-cyan-600" }, phone: { Icon: Phone, color: "bg-teal-600" },
+};
+
+function ProfileCard({ profile, answered, lang, current, onEdit, pct, footer }: {
   profile: Profile; answered: Set<string>; lang: Lang; current: ProfileField | null;
-  onEdit: (id: string) => void; pct: number; footer?: React.ReactNode; compact?: boolean;
+  onEdit: (id: string) => void; pct: number; footer?: React.ReactNode;
 }) {
   const fields = activeFields(profile);
   return (
-    <div className={`rounded-3xl bg-white border shadow-sm p-5 ${compact ? "print:break-before-page" : ""}`}>
-      <div className="flex items-center justify-between mb-2">
-        <h3 className="font-bold text-slate-800">{COPY.profile[lang]}</h3>
-        <span className="text-xs text-slate-500 print:hidden">{COPY.editHint[lang]}</span>
+    <section className="bg-blue-50 rounded-xl border border-blue-200 p-5 md:p-6 print:break-before-page">
+      <div className="flex items-center justify-between mb-3">
+        <h3 className="flex items-center gap-2 text-lg font-semibold text-gray-900"><User className="w-5 h-5 text-blue-600" />{COPY.profile[lang]}</h3>
+        <span className="text-xs text-gray-500 print:hidden">{COPY.editHint[lang]}</span>
       </div>
-      {!compact && <div className="h-2 rounded-full bg-slate-100 overflow-hidden mb-4"><div className="h-full bg-gradient-to-r from-orange-500 to-indigo-600 transition-all" style={{ width: `${pct}%` }} /></div>}
-      <div className="grid sm:grid-cols-2 gap-2">
+      <div className="h-2 rounded-full bg-blue-100 overflow-hidden mb-4 print:hidden"><div className="h-full bg-blue-600 transition-all" style={{ width: `${pct}%` }} /></div>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
         {fields.map((f) => {
           const has = answered.has(f.id);
           const active = current?.id === f.id;
           const v = (profile as any)[f.id];
+          const st = FIELD_STYLE[f.id] ?? { Icon: User, color: "bg-gray-500" };
           return (
             <button key={f.id} onClick={() => onEdit(f.id)}
-              className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm border transition
-                ${active ? "border-indigo-400 bg-indigo-50 ring-2 ring-indigo-200" : has ? "border-emerald-200 bg-emerald-50/50" : "border-slate-100 bg-slate-50/50"}`}>
-              <span className="text-slate-500 truncate">{f.label[lang]}</span>
-              <span className={`font-semibold truncate max-w-[55%] ${has ? "text-slate-900" : "text-slate-300"}`}>
-                {has ? (v === undefined ? SKIPPED_LABEL[lang] : displayValue(f, v, lang)) : active ? "🎙️" : "—"}
-              </span>
+              className={`flex items-center gap-3 rounded-lg p-2 text-left transition border ${active ? "bg-white border-blue-400 ring-2 ring-blue-200" : "bg-white/60 border-transparent hover:bg-white hover:border-blue-200"}`}>
+              <div className={`w-10 h-10 rounded-lg ${has ? st.color : "bg-gray-300"} grid place-items-center text-white shrink-0`}><st.Icon className="w-5 h-5" /></div>
+              <div className="min-w-0">
+                <div className="text-xs text-gray-500 truncate">{f.label[lang]}</div>
+                <div className={`font-semibold truncate ${has ? "text-gray-900" : "text-gray-300"}`}>
+                  {has ? (v === undefined ? SKIPPED_LABEL[lang] : displayValue(f, v, lang)) : active ? "🎙️ …" : "—"}
+                </div>
+              </div>
             </button>
           );
         })}
       </div>
       {footer}
-    </div>
+    </section>
   );
 }

@@ -164,3 +164,4 @@ body {
 }
 .no-scrollbar { scrollbar-width: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+@keyframes fadeout { to { opacity: 0; visibility: hidden; } }
