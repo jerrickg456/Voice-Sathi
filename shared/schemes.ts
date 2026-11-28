@@ -24,6 +24,12 @@ export const DOCS = {
   vending: l("वेंडिंग सर्टिफिकेट / नगर निगम सिफारिश पत्र", "Vending certificate / ULB letter of recommendation", "ভেন্ডিং সার্টিফিকেট", "फेरीवाला प्रमाणपत्र", "விற்பனையாளர் சான்றிதழ்", "వెండింగ్ సర్టిఫికెట్", "ಮಾರಾಟಗಾರರ ಪ್ರಮಾಣಪತ್ರ"),
   business: l("कारोबार का प्रमाण / कोटेशन", "Business proof / quotation", "ব্যবসার প্রমাণ", "व्यवसायाचा पुरावा", "தொழில் சான்று", "వ్యాపార రుజువు", "ವ್ಯಾಪಾರದ ಪುರಾವೆ"),
   marks: l("पिछली कक्षा की मार्कशीट", "Previous marksheet", "আগের মার্কশিট", "मागील गुणपत्रिका", "முந்தைய மதிப்பெண் சான்று", "గత మార్కుల జాబితా", "ಹಿಂದಿನ ಅಂಕಪಟ್ಟಿ"),
+  fisherId: l("मछुआरा पहचान पत्र / नाव लाइसेंस", "Fisher ID / boat licence", "মৎস্যজীবী পরিচয়পত্র", "मच्छीमार ओळखपत्र", "மீனவர் அடையாள அட்டை", "మత్స్యకార గుర్తింపు కార్డు", "ಮೀನುಗಾರರ ಗುರುತಿನ ಚೀಟಿ"),
+  electricity: l("बिजली का बिल", "Electricity bill", "বিদ্যুতের বিল", "वीज बिल", "மின் கட்டண ரசீது", "కరెంటు బిల్లు", "ವಿದ್ಯುತ್ ಬಿಲ್"),
+  deathCert: l("पति का मृत्यु प्रमाण पत्र", "Husband's death certificate", "স্বামীর মৃত্যু শংসাপত্র", "पतीचा मृत्यू दाखला", "கணவரின் இறப்புச் சான்றிதழ்", "భర్త మరణ ధృవీకరణ పత్రం", "ಪತಿಯ ಮರಣ ಪ್ರಮಾಣಪತ್ರ"),
+  studentId: l("स्कूल / कॉलेज प्रवेश पत्र", "School / college admission proof", "স্কুল / কলেজে ভর্তির প্রমাণ", "शाळा / महाविद्यालय प्रवेश पुरावा", "பள்ளி / கல்லூரி சேர்க்கைச் சான்று", "స్కూల్ / కాలేజీ ప్రవేశ రుజువు", "ಶಾಲೆ / ಕಾಲೇಜು ಪ್ರವೇಶ ಪುರಾವೆ"),
+  project: l("काम की योजना / प्रोजेक्ट रिपोर्ट", "Business plan / project report", "ব্যবসার পরিকল্পনা", "प्रकल्प अहवाल", "தொழில் திட்ட அறிக்கை", "ప్రాజెక్ట్ నివేదిక", "ಯೋಜನಾ ವರದಿ"),
+  residence: l("राज्य का निवास प्रमाण पत्र", "State domicile certificate", "রাজ্যের বাসস্থান শংসাপত্র", "अधिवास प्रमाणपत्र", "இருப்பிடச் சான்றிதழ்", "నివాస ధృవీకరణ పత్రం", "ವಾಸಸ್ಥಳ ಪ್ರಮಾಣಪತ್ರ"),
 } satisfies Record<string, L10n>;
 export type DocKey = keyof typeof DOCS;
 
@@ -36,6 +42,13 @@ export const WHERE = {
   postoffice: l("डाकघर या बैंक", "Post office or bank", "পোস্ট অফিস বা ব্যাংক", "पोस्ट ऑफिस किंवा बँक", "தபால் நிலையம் அல்லது வங்கி", "పోస్టాఫీసు లేదా బ్యాంక్", "ಅಂಚೆ ಕಚೇರಿ ಅಥವಾ ಬ್ಯಾಂಕ್"),
   food: l("खाद्य आपूर्ति कार्यालय / राशन दुकान", "Food & civil supplies office", "খাদ্য ও সরবরাহ দপ্তর", "पुरवठा कार्यालय", "உணவுப் பொருள் வழங்கல் அலுவலகம்", "పౌర సరఫరాల కార్యాలయం", "ಆಹಾರ ಮತ್ತು ನಾಗರಿಕ ಸರಬರಾಜು ಕಚೇರಿ"),
   online: l("ऑनलाइन पोर्टल", "Online portal", "অনলাইন পোর্টাল", "ऑनलाइन पोर्टल", "இணையதளம்", "ఆన్‌లైన్ పోర్టల్", "ಆನ್‌ಲೈನ್ ಪೋರ್ಟಲ್"),
+  agri: l("कृषि विभाग कार्यालय / कृषि विज्ञान केंद्र", "Agriculture office / Krishi Vigyan Kendra", "কৃষি দপ্তর", "कृषी कार्यालय", "வேளாண்மை அலுவலகம்", "వ్యవసాయ కార్యాలయం", "ಕೃಷಿ ಇಲಾಖೆ ಕಚೇರಿ"),
+  hospital: l("सरकारी अस्पताल / जन औषधि केंद्र", "Government hospital / Jan Aushadhi Kendra", "সরকারি হাসপাতাল", "सरकारी रुग्णालय", "அரசு மருத்துவமனை", "ప్రభుత్వ ఆసుపత్రి", "ಸರ್ಕಾರಿ ಆಸ್ಪತ್ರೆ"),
+  labour: l("श्रम विभाग / कल्याण बोर्ड कार्यालय", "Labour office / welfare board", "শ্রম দপ্তর", "कामगार कार्यालय", "தொழிலாளர் நல அலுவலகம்", "కార్మిక శాఖ కార్యాలయం", "ಕಾರ್ಮಿಕ ಇಲಾಖೆ ಕಚೇರಿ"),
+  social: l("ज़िला समाज कल्याण कार्यालय", "District social welfare office", "জেলা সমাজকল্যাণ দপ্তর", "जिल्हा समाज कल्याण कार्यालय", "மாவட்ட சமூக நல அலுவலகம்", "జిల్లా సంక్షేమ కార్యాలయం", "ಜಿಲ್ಲಾ ಸಮಾಜ ಕಲ್ಯಾಣ ಕಚೇರಿ"),
+  legal: l("ज़िला विधिक सेवा प्राधिकरण (DLSA) / 15100", "District Legal Services Authority (DLSA) / 15100", "জেলা আইনি পরিষেবা কর্তৃপক্ষ", "जिल्हा विधी सेवा प्राधिकरण", "மாவட்ட சட்டப் பணிகள் ஆணையம்", "జిల్లా న్యాయ సేవల ప్రాధికార సంస్థ", "ಜಿಲ್ಲಾ ಕಾನೂನು ಸೇವಾ ಪ್ರಾಧಿಕಾರ"),
+  skill: l("नज़दीकी स्किल इंडिया केंद्र", "Nearest Skill India centre", "নিকটতম স্কিল ইন্ডিয়া কেন্দ্র", "जवळचे स्किल इंडिया केंद्र", "அருகிலுள்ள திறன் மேம்பாட்டு மையம்", "సమీప స్కిల్ ఇండియా కేంద్రం", "ಹತ್ತಿರದ ಸ್ಕಿಲ್ ಇಂಡಿಯಾ ಕೇಂದ್ರ"),
+  state: l("राज्य सरकार पोर्टल / ग्राम-वार्ड सचिवालय", "State government portal / ward or village office", "রাজ্য সরকারের পোর্টাল / দুয়ারে সরকার শিবির", "राज्य सरकार पोर्टल / ग्रामपंचायत", "மாநில அரசு இணையதளம் / கிராம நிர்வாக அலுவலகம்", "రాష్ట్ర ప్రభుత్వ పోర్టల్ / గ్రామ-వార్డు సచివాలయం", "ರಾಜ್ಯ ಸರ್ಕಾರದ ಪೋರ್ಟಲ್ / ಗ್ರಾಮ ಒನ್"),
 } satisfies Record<string, L10n>;
 export type WhereKey = keyof typeof WHERE;
 
@@ -50,9 +63,13 @@ export interface SchemeResult {
   coverValue?: number;  // insurance / health cover amount
 }
 
+export type Category = "money" | "food" | "health" | "housing" | "pension" | "insurance" | "women" | "education" | "work" | "loan" | "farm";
+
 export interface Scheme {
   id: string;
   icon: string;
+  category?: Category;
+  state?: string;       // set for state-government schemes (canonical state name)
   name: L10n;
   benefit: L10n;        // one line, spoken
   docs: DocKey[];
@@ -72,7 +89,7 @@ const ok = (reason: L10n, yearlyValue = 0, coverValue?: number) => ({ verdict: "
 const maybe = (reason: L10n, yearlyValue = 0, coverValue?: number) => ({ verdict: "maybe" as const, reason, yearlyValue, coverValue });
 const no = (reason: L10n) => ({ verdict: "no" as const, reason, yearlyValue: 0 });
 
-export const SCHEMES: Scheme[] = [
+export const CORE_SCHEMES: Scheme[] = [
   {
     id: "pm-kisan", icon: "🌾",
     name: l("पीएम-किसान सम्मान निधि", "PM-KISAN Samman Nidhi", "পিএম-কিষাণ সম্মান নিধি", "पीएम-किसान सन्मान निधी", "பிஎம்-கிசான் சம்மான் நிதி", "పిఎం-కిసాన్ సమ్మాన్ నిధి", "ಪಿಎಂ-ಕಿಸಾನ್ ಸಮ್ಮಾನ್ ನಿಧಿ"),
@@ -289,9 +306,6 @@ export const SCHEMES: Scheme[] = [
   },
 ];
 
-export function getScheme(id: string): Scheme | undefined {
-  return SCHEMES.find((s) => s.id === id);
-}
 
 export interface EntitlementReport {
   results: SchemeResult[];      // eligible first, then maybe; "no" kept for transparency
@@ -300,28 +314,4 @@ export interface EntitlementReport {
   yearlyValue: number;          // sum of yearly value for eligible schemes
   coverValue: number;           // sum of insurance / health cover for eligible schemes
   documents: DocKey[];          // de-duplicated, ordered by how many schemes need them
-}
-
-export function evaluate(p: Profile): EntitlementReport {
-  const results: SchemeResult[] = [];
-  for (const s of SCHEMES) {
-    const r = s.check(p);
-    if (r) results.push({ id: s.id, ...r });
-  }
-  const rank: Record<Verdict, number> = { eligible: 0, maybe: 1, no: 2 };
-  results.sort((a, b) => rank[a.verdict] - rank[b.verdict] || b.yearlyValue - a.yearlyValue || (b.coverValue ?? 0) - (a.coverValue ?? 0));
-
-  const eligible = results.filter((r) => r.verdict === "eligible");
-  const docCount = new Map<DocKey, number>();
-  for (const r of results.filter((x) => x.verdict !== "no")) {
-    for (const d of getScheme(r.id)!.docs) docCount.set(d, (docCount.get(d) ?? 0) + 1);
-  }
-  return {
-    results,
-    eligibleCount: eligible.length,
-    maybeCount: results.filter((r) => r.verdict === "maybe").length,
-    yearlyValue: eligible.reduce((s, r) => s + r.yearlyValue, 0),
-    coverValue: eligible.reduce((s, r) => s + (r.coverValue ?? 0), 0),
-    documents: Array.from(docCount.entries()).sort((a, b) => b[1] - a[1]).map(([d]) => d),
-  };
 }

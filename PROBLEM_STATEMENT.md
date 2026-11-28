@@ -58,11 +58,13 @@ house is kutcha." The operator turns that into forms. VoiceSathi does that trans
    Answers can be one word, a sentence, or everything at once.
 2. **Understand.** A multilingual parser turns speech into structured data: "डेढ़ लाख" → ₹1,50,000,
    "৪৫ বছর" → 45, "nine double eight…" → a phone number, "ಹೌದು" → yes. It needs no API key and works offline.
-3. **Match.** An eligibility engine checks the profile against **16 central schemes** (PM-KISAN, Ayushman Bharat,
-   NFSA ration, PMAY housing, Ujjwala, old-age and disability pensions, PMMVY, Sukanya, Jan Dhan, PMJJBY/PMSBY,
-   Atal Pension, PM-SYM, MGNREGA, SVANidhi, Mudra and NSP scholarships).
-4. **Explain.** It says, in the user's language: *"Sunita ji, your family may get 8 schemes worth about ₹1.6 lakh a
-   year, plus ₹9 lakh of health and insurance cover."* For each scheme it gives the reason, where to apply, the
+3. **Match.** An eligibility engine checks the profile against **113 schemes**: 75 central schemes (PM-KISAN,
+   Ayushman Bharat, NFSA ration, PMAY, Ujjwala, pensions, PMMVY, Sukanya, Jan Dhan, insurance, MGNREGA,
+   SVANidhi, Mudra, PM Vishwakarma, KCC, crop insurance, scholarships, skills and more) plus **38 state schemes
+   across 19 states** (Ladki Bahin, Gruha Lakshmi, Lakshmir Bhandar, Magalir Urimai, Rythu Bharosa, NTR Bharosa…),
+   which are shown only to residents of that state.
+4. **Explain.** It says, in the user's language: *"Sunita ji, your family may get 23 schemes worth about ₹45,000 a
+   year, plus ₹11 lakh of health and insurance cover."* One-time grants such as ₹1.2 lakh housing aid are shown separately. For each scheme it gives the reason, where to apply, the
    helpline, and **one combined document checklist**.
 5. **Act.** It creates an application pack with a reference number, a shareable link, a WhatsApp summary in the
    user's language, and a printable copy to carry to the CSC. Users can ask follow-up questions by voice:
@@ -79,7 +81,7 @@ what is needed to decide eligibility.
 | **Wispr Flow API** (optional) | Higher-accuracy speech-to-text, code-mixed speech | Usage-based | Automatic fallback to browser speech recognition |
 | Offline multilingual parser (our code) | Understanding answers | Free | Not applicable: this is the baseline |
 | LLM via an OpenAI-compatible API (optional) | Messy or long answers | Per token | 6-second timeout, then the offline parser takes over |
-| Eligibility engine (our code) | Rules for 16 schemes | Free | Not applicable: runs on our own server |
+| Eligibility engine (our code) | Rules for 113 schemes | Free | Not applicable: runs on our own server |
 
 There is no single point of failure. The app starts and completes the whole flow with **zero API keys**.
 

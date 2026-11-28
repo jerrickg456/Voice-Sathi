@@ -10,7 +10,8 @@ import { recordAnswer, type Recording } from "@/lib/wav-recorder";
 export type VoiceState = "idle" | "speaking" | "listening" | "transcribing";
 export type SttEngine = "browser" | "wispr";
 
-export function useVoiceLoop(lang: Lang, engine: SttEngine = "browser") {
+/** serverTts: the server can speak (eSpeak NG) for languages the browser has no voice for. */
+export function useVoiceLoop(lang: Lang, engine: SttEngine = "browser", serverTts = false) {
   const [state, setState] = useState<VoiceState>("idle");
   const [interim, setInterim] = useState("");
   const [level, setLevel] = useState(0);
@@ -19,6 +20,7 @@ export function useVoiceLoop(lang: Lang, engine: SttEngine = "browser") {
   const recRef = useRef<any>(null);
   const wavRef = useRef<Recording | null>(null);
   const cancelled = useRef(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
 
   const SR = typeof window !== "undefined" ? (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition : null;
   const canRecord = typeof navigator !== "undefined" && Boolean(navigator.mediaDevices?.getUserMedia);
@@ -41,12 +43,27 @@ export function useVoiceLoop(lang: Lang, engine: SttEngine = "browser") {
     return pool.find((v) => /google/i.test(v.name)) || pool.find((v) => /natural|online/i.test(v.name)) || pool[0];
   }, [voices]);
 
-  const hasVoiceFor = useCallback((l: Lang) => Boolean(pickVoice(l)), [pickVoice]);
+  const hasBrowserVoice = useCallback((l: Lang) => Boolean(pickVoice(l)), [pickVoice]);
+  const hasVoiceFor = useCallback((l: Lang) => Boolean(pickVoice(l)) || serverTts, [pickVoice, serverTts]);
+
+  /** Play server-generated speech (offline eSpeak NG) and resolve when it ends. */
+  const speakServer = useCallback((text: string, l: Lang): Promise<void> => new Promise((resolve) => {
+    const a = new Audio(`/api/tts?lang=${l}&text=${encodeURIComponent(text.slice(0, 1200))}`);
+    audioRef.current = a;
+    let done = false;
+    const finish = () => { if (!done) { done = true; audioRef.current = null; setState("idle"); resolve(); } };
+    a.onended = finish; a.onerror = finish;
+    setState("speaking");
+    a.play().catch(finish);
+    setTimeout(finish, Math.min(40000, 3000 + text.length * 110));
+  }), []);
 
   const speak = useCallback((text: string, l: Lang = lang): Promise<void> => new Promise((resolve) => {
-    if (!canSpeak || !text) return resolve();
+    if (!text) return resolve();
+    if (!canSpeak) { if (serverTts) speakServer(text, l).then(resolve); else resolve(); return; }
     const voice = pickVoice(l);
-    if (!voice) return resolve(); // never read Tamil with an English voice – text is on screen
+    // never read Tamil with an English voice: use the server voice, or show text only
+    if (!voice) { if (serverTts) speakServer(text, l).then(resolve); else resolve(); return; }
     window.speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.voice = voice; u.lang = voice.lang; u.rate = l === "en" ? 1.0 : 0.95;
@@ -56,7 +73,7 @@ export function useVoiceLoop(lang: Lang, engine: SttEngine = "browser") {
     setState("speaking");
     window.speechSynthesis.speak(u);
     setTimeout(finish, Math.min(25000, 1500 + text.length * 85)); // some engines never fire onend
-  }), [canSpeak, lang, pickVoice]);
+  }), [canSpeak, lang, pickVoice, serverTts, speakServer]);
 
   const listenBrowser = useCallback((l: Lang): Promise<string | null> => new Promise((resolve) => {
     if (!SR) return resolve("");
@@ -114,6 +131,7 @@ export function useVoiceLoop(lang: Lang, engine: SttEngine = "browser") {
   const stop = useCallback(() => {
     cancelled.current = true;
     if (canSpeak) window.speechSynthesis.cancel();
+    if (audioRef.current) { audioRef.current.pause(); audioRef.current = null; }
     try { recRef.current?.abort(); } catch { /* noop */ }
     wavRef.current?.cancel();
     setState("idle"); setInterim("");
@@ -127,5 +145,5 @@ export function useVoiceLoop(lang: Lang, engine: SttEngine = "browser") {
 
   useEffect(() => () => stop(), [stop]);
 
-  return { state, interim, level, speak, listen, stop, finish, canListen, canSpeak, hasVoiceFor, engine, lastEngine };
+  return { state, interim, level, speak, listen, stop, finish, canListen, canSpeak, hasVoiceFor, hasBrowserVoice, engine, lastEngine };
 }

@@ -13,6 +13,9 @@ ENV NODE_ENV=production \
     HOST=0.0.0.0 \
     PORT=3000 \
     DATA_DIR=/app/data
+# eSpeak NG: free offline voice for all 7 languages, used when a browser has no voice of its own.
+# "|| echo" keeps the build working even if the package mirror is unreachable; the app then shows text only.
+RUN apk add --no-cache espeak-ng || echo "espeak-ng not installed - text-only fallback"
 COPY package.json package-lock.json ./
 # the server bundle imports vite helpers at load time, so keep the full node_modules
 COPY --from=build /app/node_modules ./node_modules

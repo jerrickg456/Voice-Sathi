@@ -5,7 +5,7 @@
 
 import type { Lang } from "./i18n";
 import { PROFILE_FIELDS, type ProfileField, type Profile } from "./profile";
-import { SCHEMES } from "./schemes";
+import { SCHEMES } from "./catalog";
 
 export type FieldValue = string | number | boolean;
 export interface ParseResult {
@@ -180,6 +180,8 @@ export function matchState(input: string): string | null {
 }
 
 // ---------------- choices ----------------
+// Keywords that are prefixes of unrelated common words, so they only count as whole words.
+const WHOLE_WORD_ONLY = new Set(["ஆண்", "మగ", "ఆడ", "और", "ಗಂಡು", "ಊರು", "ஊர்"]);
 export function matchChoice(field: ProfileField, input: string): string | null {
   const text = ` ${normalise(input)} `;
   let best: { value: string; len: number; pos: number } | null = null;
@@ -187,8 +189,9 @@ export function matchChoice(field: ProfileField, input: string): string | null {
     const words = [...o.synonyms, o.value, ...Object.values(o.label).map((x) => x.toLowerCase())];
     for (const raw of words) {
       const w = raw.toLowerCase();
-      const short = /^[a-z ]{1,3}$/.test(w);
-      const pos = short ? text.search(new RegExp(`\\s${w}\\s`)) : text.indexOf(w);
+      // very short keywords ("sc", "ஆண்", "మగ") must be whole words: "ஆண்டு" (year) is not "ஆண்" (man)
+      const short = /^[a-z ]{1,3}$/.test(w) || WHOLE_WORD_ONLY.has(w);
+      const pos = short ? text.indexOf(` ${w} `) : text.indexOf(w);
       // prefer the longest match ("no work" beats "work"), then the earliest
       if (pos >= 0 && (!best || w.length > best.len || (w.length === best.len && pos < best.pos))) best = { value: o.value, len: w.length, pos };
     }

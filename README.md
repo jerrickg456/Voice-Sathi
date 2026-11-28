@@ -19,7 +19,7 @@ Open **http://localhost:3000** and press the big mic.
 - Starts and runs the whole flow **without any API keys** and **without a `.env` file**.
 - For voice input, use **Chrome or Edge** (desktop or Android). Android Chrome has voices for all 7 languages.
 - Without Docker: `npm install && npm run dev` → http://localhost:5000
-- Tests: `npm test` (74 checks: parser in 7 languages, plus the eligibility engine)
+- Tests: `npm test` (318 checks: every answer type in all 7 languages, translations of all 113 schemes, eligibility rules)
 
 ## 🎯 The core flow
 
@@ -31,13 +31,28 @@ Open **http://localhost:3000** and press the big mic.
 
    This fills 8 fields in one go. VoiceSathi then asks only what is missing.
 4. **Spoken review.** Say "haan" to continue, or "umar badlo" to correct one answer.
-5. **Results.** For example: *"Sunita, your family may get 8 schemes worth about ₹1,63,700 a year, plus ₹9 lakh
-   cover"*. Each scheme comes with the reason, where to apply, the helpline, and one combined document checklist.
+5. **Results.** For example: *"Sunita, your family may get 23 schemes worth about ₹45,000 a year, plus ₹11 lakh
+   cover"*, with one-time grants such as the ₹1.2 lakh housing aid shown separately, grouped by category (health, women, farming, pension…) with filter chips. Each scheme comes with the reason, where to apply, the helpline, and one combined document checklist.
 6. **Ask by voice:** "PM Kisan ke baare mein batao", "documents", "WhatsApp pe bhejo", "print".
 7. **Share:** a reference number, a link at `/case/VS-XXXX-XXXX`, a WhatsApp summary in the user's language, and a
    printable pack.
 
 Voice commands work at any step: *repeat / dobara*, *back / peeche*, *help / madad*, *skip / chhodo*, *start over*.
+
+## 🗂️ 113 schemes, central and state
+
+- **75 central schemes:** income support, food (NFSA, AAY, Annapurna), health (Ayushman, Jan Aushadhi, ABHA,
+  free check-ups), housing and energy (PMAY, Ujjwala, Surya Ghar, toilets), pensions (old age, widow, disability,
+  APY, PM-SYM, Kisan and trader Maan-dhan), insurance, farming and fishing (PM-KISAN, PMFBY, KCC, KUSUM, drip,
+  machinery, e-NAM, PMMSY), loans and livelihoods (Mudra, SVANidhi, Vishwakarma, PMEGP, Stand-Up India, NRLM,
+  NULM), skills and education (PMKVY, DDU-GKY, apprenticeships, PM Internship, scholarships), and women's and
+  children's schemes (PMMVY, JSY, PMSMA, Sukanya, 181 helpline, free legal aid).
+- **38 state schemes in 19 states:** shown only to residents of that state. Examples: Maharashtra Ladki Bahin,
+  MP Ladli Behna, Karnataka's Gruha Lakshmi, Shakti, Gruha Jyothi, Anna Bhagya and Yuva Nidhi, Tamil Nadu's Magalir
+  Urimai and Pudhumai Penn, Telangana's Rythu Bharosa and Aarogyasri, Andhra's NTR Bharosa, Bengal's Lakshmir
+  Bhandar, Kanyashree and Krishak Bandhu, Odisha Subhadra, Assam Orunodoi, Jharkhand Maiyan Samman, Chhattisgarh
+  Mahtari Vandan, plus schemes in Delhi, Punjab, Kerala, Gujarat, Rajasthan, UP, Bihar and Haryana.
+- Amounts are as last announced and change often. Every card links to the official portal and helpline.
 
 ## ✨ Wispr Flow integration
 
@@ -73,13 +88,13 @@ Browser (React + Vite)                          Server (Express, TypeScript)
  ├─ WAV recorder ────┴─ (Wispr mode) ───────────► ├─ POST /api/cases       → eligibility engine → ref no.
  └─ pages/home.tsx: conversation state machine    ├─ GET  /api/cases/:ref  → shareable pack
                                                   └─ GET  /api/health, /api/status
-shared/  i18n.ts · profile.ts (interview) · schemes.ts (16-scheme engine) · voice-parser.ts
+shared/  i18n.ts · profile.ts (interview) · catalog.ts (113-scheme engine) · voice-parser.ts
 ```
 
 | File | What it does |
 |---|---|
 | `shared/profile.ts` | The adaptive spoken interview: 19 questions × 7 languages, with conditional questions |
-| `shared/schemes.ts` | Rules for 16 schemes, yearly value estimates, documents, where to apply |
+| `shared/schemes*.ts`, `catalog.ts` | **113 schemes**: 75 central + 38 state schemes across 19 states, with rules, yearly value estimates, documents and where to apply |
 | `shared/voice-parser.ts` | Multilingual speech-to-value parser, bulk extraction, intents |
 | `server/voice-routes.ts` | API, Wispr proxy, optional LLM, case store, rate limiting |
 | `client/src/pages/home.tsx` | Voice conversation, live profile, results, sharing |

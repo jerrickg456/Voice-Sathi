@@ -17,7 +17,9 @@ import path from "path";
 import { z } from "zod";
 import { LANG_CODES, type Lang } from "@shared/i18n";
 import { PROFILE_FIELDS, activeFields, type Profile } from "@shared/profile";
-import { evaluate, type EntitlementReport } from "@shared/schemes";
+import { type EntitlementReport } from "@shared/schemes";
+import { evaluate } from "@shared/catalog";
+import { espeakAvailable } from "./tts";
 import {
   parseField, extractMany, detectCommand, detectScheme, detectFieldMention, parseYesNo, normalise,
   type FieldValue,
@@ -138,6 +140,7 @@ export function registerVoiceRoutes(app: Express) {
     res.json({
       understanding: LLM_API_KEY ? "llm+rules" : "rules",
       stt: WISPR_API_KEY ? "wispr" : "browser",
+      serverTts: espeakAvailable,
       llmModel: LLM_API_KEY ? LLM_MODEL : null,
       notes: [
         LLM_API_KEY ? `AI understanding: ${LLM_MODEL} (offline parser as fallback)` : "AI key not set – built-in offline parser in use",

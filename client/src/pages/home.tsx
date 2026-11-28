@@ -7,14 +7,15 @@ import { useQuery } from "@tanstack/react-query";
 import { Mic, Square, Send, RotateCcw, Printer, Share2, Link2, ShieldCheck, Sparkles, Loader2, Keyboard, Volume2 } from "lucide-react";
 import { LANGS, fmt, inr, type Lang } from "@shared/i18n";
 import { activeFields, displayValue, getField, nextField, SKIPPED_LABEL, type Profile, type ProfileField } from "@shared/profile";
-import { DOCS, WHERE, getScheme, type EntitlementReport } from "@shared/schemes";
+import { DOCS, WHERE, type EntitlementReport } from "@shared/schemes";
+import { getScheme, SCHEMES } from "@shared/catalog";
 import { useVoiceLoop } from "@/hooks/use-voice-loop";
 import { COPY } from "@/lib/copy";
 import { ResultsView, shareText, headline } from "@/components/results-view";
 
 type Stage = "welcome" | "interview" | "review" | "results";
 type Msg = { who: "bot" | "user"; text: string; via?: "voice" | "wispr" | "typed" };
-type Status = { understanding: string; stt: "browser" | "wispr"; notes: string[] };
+type Status = { understanding: string; stt: "browser" | "wispr"; serverTts?: boolean; notes: string[] };
 type CaseRes = { ref: string; report: EntitlementReport; createdAt: string };
 
 const spell = (ref: string) => ref.replace(/-/g, " ").split("").join(" ").replace(/\s+/g, " ");
@@ -36,7 +37,7 @@ function initialLang(): Lang {
 export default function Home() {
   const [lang, setLangState] = useState<Lang>(initialLang);
   const { data: status } = useQuery<Status>({ queryKey: ["/api/status"], queryFn: () => fetch("/api/status").then((r) => r.json()) });
-  const voice = useVoiceLoop(lang, status?.stt ?? "browser");
+  const voice = useVoiceLoop(lang, status?.stt ?? "browser", Boolean(status?.serverTts));
 
   const [stage, setStage] = useState<Stage>("welcome");
   const [profile, setProfile] = useState<Profile>({});
@@ -306,10 +307,10 @@ export default function Home() {
             <div className="mt-4 font-semibold text-slate-800">{COPY.start[lang]}</div>
 
             <div className="mt-10 grid sm:grid-cols-3 gap-3 max-w-3xl mx-auto text-left">
-              {[["🗣️", COPY.how1], ["⚡", COPY.how2], ["📄", COPY.how3]].map(([icon, t], i) => (
+              {[["🗣️", COPY.how1[lang]], ["⚡", fmt(COPY.how2[lang], { n: SCHEMES.length })], ["📄", COPY.how3[lang]]].map(([icon, t], i) => (
                 <div key={i} className="rounded-2xl bg-white border p-4 shadow-sm">
                   <div className="text-2xl">{icon as string}</div>
-                  <div className="font-semibold mt-1 text-slate-800">{(t as any)[lang]}</div>
+                  <div className="font-semibold mt-1 text-slate-800">{t}</div>
                 </div>
               ))}
             </div>
@@ -348,7 +349,7 @@ export default function Home() {
                 </div>
 
                 {current && stage === "interview" && (
-                  <div className="px-4 py-2 bg-amber-50 border-t text-sm text-amber-900 flex gap-2">
+                  <div data-field={current.id} className="px-4 py-2 bg-amber-50 border-t text-sm text-amber-900 flex gap-2">
                     <Volume2 className="w-4 h-4 mt-0.5 shrink-0" />
                     <div><b>{current.question[lang]}</b>{current.hint && <span className="text-amber-700/80"> · “{current.hint[lang]}”</span>}</div>
                   </div>
@@ -381,7 +382,8 @@ export default function Home() {
                   </div>
                   <div className="flex flex-wrap gap-1.5 mt-2 text-[10px] text-slate-500">
                     {!voice.canListen && <span className="text-rose-600">{COPY.noMic[lang]}</span>}
-                    {voice.canSpeak && !voice.hasVoiceFor(lang) && <span className="text-amber-700">{COPY.noVoice[lang]}</span>}
+                    {!voice.hasVoiceFor(lang) && <span className="text-amber-700">{COPY.noVoice[lang]}</span>}
+                    {voice.hasVoiceFor(lang) && !voice.hasBrowserVoice(lang) && <span>🔊 offline voice</span>}
                     {status && <span className="inline-flex items-center gap-1"><Sparkles className="w-3 h-3" />{status.stt === "wispr" ? "Wispr Flow STT" : "Browser STT"} · {status.understanding === "rules" ? "offline parser" : "AI + parser"}</span>}
                   </div>
                 </div>

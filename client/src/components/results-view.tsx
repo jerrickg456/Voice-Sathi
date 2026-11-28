@@ -5,7 +5,9 @@
 import { useState } from "react";
 import { CheckCircle2, HelpCircle, XCircle, MapPin, Phone, ExternalLink, FileText, ChevronDown, ChevronUp } from "lucide-react";
 import { fmt, inr, type Lang } from "@shared/i18n";
-import { DOCS, WHERE, getScheme, type EntitlementReport, type SchemeResult } from "@shared/schemes";
+import { DOCS, WHERE, type Category, type EntitlementReport, type SchemeResult } from "@shared/schemes";
+import { CATEGORY_LABEL } from "@shared/schemes-extra";
+import { getScheme, ONE_TIME } from "@shared/catalog";
 import { COPY } from "@/lib/copy";
 
 const verdictStyle = {
@@ -28,11 +30,12 @@ export function SchemeCard({ r, lang, highlight }: { r: SchemeResult; lang: Lang
             <span className={`inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full ${st.chip}`}>
               <st.Icon className="w-3 h-3" /> {label}
             </span>
+            {s.state && <span className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-sky-100 text-sky-800 border border-sky-200">{COPY.stateScheme[lang]} · {s.state}</span>}
           </div>
           <p className="text-sm text-slate-700 mt-1">{s.benefit[lang]}</p>
           {(r.yearlyValue > 0 || r.coverValue) && r.verdict !== "no" && (
             <div className="flex flex-wrap gap-2 mt-2 text-xs">
-              {r.yearlyValue > 0 && <span className="px-2 py-0.5 rounded-md bg-white border font-semibold text-emerald-700">≈ {inr(r.yearlyValue)} / yr</span>}
+              {r.yearlyValue > 0 && <span className="px-2 py-0.5 rounded-md bg-white border font-semibold text-emerald-700">≈ {inr(r.yearlyValue)} {ONE_TIME.has(r.id) ? `· ${COPY.oneTime[lang]}` : "/ yr"}</span>}
               {r.coverValue ? <span className="px-2 py-0.5 rounded-md bg-white border font-semibold text-indigo-700">🛡 {inr(r.coverValue)}</span> : null}
             </div>
           )}
@@ -67,10 +70,7 @@ export function ResultsView({ report, lang, highlight }: { report: EntitlementRe
         <Stat big={report.coverValue ? inr(report.coverValue) : "—"} small={COPY.cover[lang]} tone="from-indigo-500 to-violet-600" />
       </div>
 
-      <div className="grid md:grid-cols-2 gap-3">
-        {eligible.map((r) => <SchemeCard key={r.id} r={r} lang={lang} highlight={highlight === r.id} />)}
-        {maybe.map((r) => <SchemeCard key={r.id} r={r} lang={lang} highlight={highlight === r.id} />)}
-      </div>
+      <GroupedSchemes results={[...eligible, ...maybe]} lang={lang} highlight={highlight} />
 
       {report.documents.length > 0 && (
         <div className="rounded-2xl border-2 border-dashed border-slate-300 p-4 bg-white break-inside-avoid">
@@ -91,6 +91,44 @@ export function ResultsView({ report, lang, highlight }: { report: EntitlementRe
       )}
       <p className="text-xs text-slate-400">{COPY.estimateNote[lang]}</p>
     </div>
+  );
+}
+
+/** Scheme cards grouped by category, with filter chips (All / Health / Women / …). */
+function GroupedSchemes({ results, lang, highlight }: { results: SchemeResult[]; lang: Lang; highlight?: string | null }) {
+  const [filter, setFilter] = useState<Category | "all">("all");
+  const groups = new Map<Category, SchemeResult[]>();
+  for (const r of results) {
+    const c = (getScheme(r.id)!.category ?? "money") as Category;
+    groups.set(c, [...(groups.get(c) ?? []), r]);
+  }
+  // highlighted scheme must stay visible even when a filter is active
+  const hlCat = highlight ? (getScheme(highlight)?.category as Category | undefined) : undefined;
+  const active = hlCat && filter !== "all" && filter !== hlCat ? "all" : filter;
+  const cats = Array.from(groups.keys());
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-1.5 overflow-x-auto no-scrollbar print:hidden">
+        <Chip on={active === "all"} onClick={() => setFilter("all")}>{COPY.all[lang]} · {results.length}</Chip>
+        {cats.map((c) => <Chip key={c} on={active === c} onClick={() => setFilter(c)}>{CATEGORY_LABEL[c][lang]} · {groups.get(c)!.length}</Chip>)}
+      </div>
+      {cats.filter((c) => active === "all" || c === active).map((c) => (
+        <div key={c}>
+          <h5 className="text-xs font-bold uppercase tracking-wider text-slate-500 mb-2">{CATEGORY_LABEL[c][lang]}</h5>
+          <div className="grid md:grid-cols-2 gap-3">
+            {groups.get(c)!.map((r) => <SchemeCard key={r.id} r={r} lang={lang} highlight={highlight === r.id} />)}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} className={`shrink-0 px-3 py-1 rounded-full text-xs font-semibold border transition ${on ? "bg-slate-900 text-white border-slate-900" : "bg-white text-slate-600 hover:border-slate-400"}`}>
+      {children}
+    </button>
   );
 }
 
